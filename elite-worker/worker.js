@@ -154,13 +154,14 @@ async function avisosPendientes(env, semana) {
 }
 
 async function enviarAvisos(env, semana) {
-  if (!env.LICHESS_TOKEN) return { error: 'Falta el secreto LICHESS_TOKEN en Cloudflare', enviados: [] };
+  const TOK = tokenAvisos(env);
+  if (!TOK) return { error: 'Falta el secreto LICHESS_TOKEN en Cloudflare', enviados: [] };
   const { lista } = await avisosPendientes(env, semana);
   const enviados = [], fallidos = [];
   for (const a of lista.filter(x => !x.enviado).slice(0, AVISO_MAX_POR_ENVIO)) {
     const r = await fetch(`https://lichess.org/inbox/${encodeURIComponent(a.nick)}`, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + env.LICHESS_TOKEN, 'Content-Type': 'application/x-www-form-urlencoded', ...UA },
+      headers: { Authorization: 'Bearer ' + TOK, 'Content-Type': 'application/x-www-form-urlencoded', ...UA },
       body: new URLSearchParams({ text: a.texto }),
     });
     if (r.ok) {
@@ -182,6 +183,9 @@ function urlValida(s) {
     return null;
   }
 }
+
+// acepta el secreto con cualquier mayúscula/minúscula (LICHESS_TOKEN, Lichess_Token...)
+const tokenAvisos = env => env.LICHESS_TOKEN || Object.entries(env).find(([k, v]) => k.toLowerCase() === 'lichess_token' && typeof v === 'string')?.[1];
 
 export default {
   async scheduled(event, env, ctx) {
@@ -276,7 +280,7 @@ export default {
       if (!admin) return json(req, { error: 'solo el entrenador' }, 403);
       const { lista, actualizado } = await avisosPendientes(env, semana);
       const log = JSON.parse((await env.ELITE.get(`avisolog:${semana}`)) || 'null');
-      return json(req, { semana, activo: !!env.LICHESS_TOKEN, actualizado, lista, ultimoEnvio: log });
+      return json(req, { semana, activo: !!tokenAvisos(env), actualizado, lista, ultimoEnvio: log });
     }
 
     if (path === '/avisos/enviar' && req.method === 'POST') {
