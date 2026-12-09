@@ -111,7 +111,20 @@ tr.det td{background:var(--soft);padding:16px}
 .acc .ico{font-size:40px;line-height:1;flex:none}.acc .tx{flex:1;min-width:240px}.acc h3{margin:0 0 6px}
 .acc a.btn,.acc button.gold{display:inline-block;background:var(--gold);color:#1a1300;font-weight:900;padding:12px 20px;border-radius:12px;text-decoration:none;border:0;cursor:pointer;font-size:16px}
 .acc input{flex:1;min-width:220px}
-.hoyCard{margin-bottom:18px}.hoyCard h3{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.hoyCard{margin-bottom:18px}
+a.join{background:var(--gold);color:#1a1300;font-weight:900;text-decoration:none;padding:9px 14px;border-radius:10px;font-size:14px;white-space:nowrap}
+.racha{font-size:12px;font-weight:800;margin-left:6px;white-space:nowrap}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{border:1px dashed var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;opacity:.5;filter:grayscale(1)}
+.badge.on{opacity:1;filter:none;border:1.5px solid var(--gold);background:linear-gradient(135deg,rgba(245,183,0,.12),transparent 70%)}
+.badge .bi{font-size:28px;line-height:1.1}.badge small{color:var(--mute);font-size:12px;line-height:1.3}
+.mes{display:flex;gap:28px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 18px}
+.mesl{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}.modal[hidden]{display:none}
+.mbox{background:var(--card);border-radius:20px;padding:20px;max-width:440px;width:100%;max-height:94vh;overflow:auto;position:relative;display:flex;flex-direction:column;gap:12px}
+.mx{position:absolute;right:12px;top:12px;padding:6px 10px}.mimg{width:100%;border-radius:14px;display:block}
+.cta{background:var(--green);color:#f1ede2;padding:34px max(5vw,16px);text-align:center}.cta h2{color:#f1ede2;margin:0 0 6px}.cta p{color:#bcd0c5;margin:0 0 16px}
+.cta a.join{font-size:17px;padding:13px 22px;display:inline-block}.hoyCard h3{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 .form{display:grid;gap:12px}
@@ -144,6 +157,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
   <nav class="tabs" id="tabs">
     <a href="#ranking">Ranking</a><a href="#retos">Retos</a><a href="#elite">Clase Elite</a><a href="#progreso">Mi progreso</a><a href="#reglas">Cómo se puntúa</a><a href="#entrenador" id="tabCoach" hidden></a>
   </nav>
+  <a class="join" href="https://www.skool.com/check-2850/about" target="_blank" rel="noopener">Únete a Check!</a>
 </header>
 
 <main>
@@ -163,6 +177,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
   </div></div>
   <div class="band"><div class="wrap">
     <div id="hoyRank"></div>
+    <div id="mesBox"></div>
     <div class="tools">
       <h2 id="tblTitle">Clasificación</h2>
       <input id="q" type="search" placeholder="Buscar alumno" aria-label="Buscar alumno">
@@ -207,6 +222,16 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
     <div class="grid" id="eList" style="margin-top:14px"></div>
     <div id="eCerca" style="margin-top:26px"></div>
     <div id="ePrev" style="margin-top:26px"></div>
+  </div></div>
+</section>
+
+<!-- RESUMEN -->
+<section class="view" id="v-resumen">
+  <div class="band"><div class="wrap">
+    <h2>Resumen semanal para Skool</h2>
+    <p class="mute">Imagen y texto listos para publicar en la comunidad. Elige la semana.</p>
+    <div class="ctrl" style="margin:12px 0 18px"><select id="zSel" aria-label="Semana"></select></div>
+    <div id="zBox"></div>
   </div></div>
 </section>
 
@@ -292,7 +317,8 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
   </div></div>
 </section>
 </main>
-<footer>Check! Academy · Datos públicos de Lichess · <span id="ft"></span></footer>
+<section class="cta"><h2>¿Todavía no eres alumno de Check!?</h2><p>Clases en vivo con GMs, análisis de tus partidas, retos semanales y la clase Elite. Entrena con un plan real.</p><a class="join" href="https://www.skool.com/check-2850/about" target="_blank" rel="noopener">Únete a Check! Academy</a></section>
+<footer>Check! Academy · Datos públicos de Lichess · <span id="ft"></span> · <a href="#resumen">Resumen para Skool</a></footer>
 <div id="flash" class="flash" hidden></div>
 
 <script>
@@ -398,7 +424,7 @@ function renderRanking(){
       const k=f.nick.toLowerCase(),before=pp[k];let mv='';
       if(before&&S.sel!==undefined){const dlt=before-f.pos;if(dlt>0)mv=`<span class="mv up" title="Sube ${dlt}">▲${dlt}</span>`;else if(dlt<0)mv=`<span class="mv dn" title="Baja ${-dlt}">▼${-dlt}</span>`}
       const p=f.partidas||{},c=f.cumplimiento;
-      return `<tr class="row${isMe(f.nick)?' me':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${S.open===k}"><td class="pos">${f.pos}${mv}</td><td class="nick">${f.title?`<span class="ttl">${esc(f.title)}</span>`:''}${quien(f)}</td><td>${c!=null?`<div class="pct"><div class="bar"><i style="width:${Math.max(0,Math.min(100,c))}%"></i></div><span class="small num" style="font-weight:800">${c}%</span>${c===100?'<span class="elite">Elite</span>':''}</div>`:'<span class="mute small">–</span>'}</td><td class="num ptsc">${fmt(f.pts)}</td><td class="num hide-s">${fmt(f.puzzles?.ok)} ${acTag(f.puzzles?.ok,f.puzzles?.fallos)}</td><td class="num hide-s">${p.total?`${p.g}-${p.t}-${p.p}`:'0'}</td><td class="num hide-s">${(f.torneos||[]).length}</td></tr>${S.open===k?`<tr class="det"><td colspan="7">${detalle(f,rs)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<div class="note mute">Nadie ha sumado puntos todavía esta semana.</div>')+(zeros.length?`<details class="zero"${q?' open':''}><summary>Sin puntos esta semana (${zeros.length})</summary><div>${zeros.map(f=>`<span class="chip"${isMe(f.nick)?' style="background:var(--gold);color:#1a1300"':''}>${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div></details>`:'');
+      return `<tr class="row${isMe(f.nick)?' me':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${S.open===k}"><td class="pos">${f.pos}${mv}</td><td class="nick">${f.title?`<span class="ttl">${esc(f.title)}</span>`:''}${quien(f)}${icoNick(f.nick)}</td><td>${c!=null?`<div class="pct"><div class="bar"><i style="width:${Math.max(0,Math.min(100,c))}%"></i></div><span class="small num" style="font-weight:800">${c}%</span>${c===100?'<span class="elite">Elite</span>':''}</div>`:'<span class="mute small">–</span>'}</td><td class="num ptsc">${fmt(f.pts)}</td><td class="num hide-s">${fmt(f.puzzles?.ok)} ${acTag(f.puzzles?.ok,f.puzzles?.fallos)}</td><td class="num hide-s">${p.total?`${p.g}-${p.t}-${p.p}`:'0'}</td><td class="num hide-s">${(f.torneos||[]).length}</td></tr>${S.open===k?`<tr class="det"><td colspan="7">${detalle(f,rs)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<div class="note mute">Nadie ha sumado puntos todavía esta semana.</div>')+(zeros.length?`<details class="zero"${q?' open':''}><summary>Sin puntos esta semana (${zeros.length})</summary><div>${zeros.map(f=>`<span class="chip"${isMe(f.nick)?' style="background:var(--gold);color:#1a1300"':''}>${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div></details>`:'');
     $('#upd').textContent=d&&d.actualizado?`Actualizado el ${new Date(d.actualizado).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})}. Toca un alumno para ver el detalle de sus puntos.`:'';
   } else {
     const {weeks,arr}=temporada();
@@ -506,6 +532,153 @@ function pintarHoy(){
   const m=$('#meHoy');if(m)m.innerHTML=hoyHTML(false);
 }
 
+// ---- extras: insignias, campeón del mes, tarjeta para compartir, resumen para Skool, CTA
+const SKOOL='https://www.skool.com/check-2850/about';
+const WEB='https://yasechess.github.io/ranking-check/';
+const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const mesDe=w=>{const t=new Date(wkStart(w).getTime()+3*864e5);return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}`};
+const mesNom=k=>{const [y,m]=k.split('-').map(Number);return MESL[m-1]+' '+y};
+const filaRes=(w,nick)=>{const r=S.res[w];if(!r)return null;const k=String(nick).toLowerCase();return (r.filas||[]).find(f=>String(f[0]).toLowerCase()===k)||null};
+const semanasTodas=()=>Object.keys(S.res).sort();
+function campeonesMes(){
+  const m={};semanasTodas().forEach(w=>{const k=mesDe(w);(S.res[w].filas||[]).forEach(f=>{const n=String(f[0]).toLowerCase();const o=(m[k]=m[k]||{})[n]||(m[k][n]={nick:f[0],pts:0});o.pts+=f[1]||0})});
+  return Object.keys(m).sort().map(k=>({mes:k,top:Object.values(m[k]).sort((a,b)=>b.pts-a.pts).slice(0,3)}));
+}
+const mesActual=()=>mesDe(NOW);
+function rachaDe(nick){const ws=semanasTodas().filter(w=>w<=NOW);let r=0,max=0,cur=0;
+  ws.forEach(w=>{const f=filaRes(w,nick);if(f&&f[1]>0){cur++;max=Math.max(max,cur)}else if(w!==NOW)cur=0});
+  for(let i=ws.length-1;i>=0;i--){const f=filaRes(ws[i],nick);if(f&&f[1]>0)r++;else if(ws[i]!==NOW)break}
+  return {r,max}}
+const BADGES=[
+  ['racha2','🔥','En racha','2 semanas seguidas con puntos'],
+  ['racha4','⚡','Imparable','4 semanas seguidas con puntos'],
+  ['racha8','💎','Leyenda','8 semanas seguidas con puntos'],
+  ['elite','👑','Elite','Completar el reto semanal'],
+  ['franco','🎯','Francotirador','50+ puzzles con 85% de acierto en una semana'],
+  ['cohete','🚀','Cohete','Subir 60+ de rating en una semana'],
+  ['guerrero','⚔️','Guerrero','30+ partidas en una semana'],
+  ['torneos','🏟️','Torneísta','3 torneos del equipo en la temporada'],
+  ['campeon','🥇','Campeón de la semana','Terminar 1º una semana'],
+  ['mes','🌟','Campeón del mes','Sumar más puntos que nadie en un mes']];
+function insignias(nick){
+  const ws=semanasTodas(),ini=S.cfg.temporadaInicio||'0000-W00',n={};
+  const add=(k,c=1)=>n[k]=(n[k]||0)+c;
+  let torn=0;
+  ws.forEach(w=>{const f=filaRes(w,nick);if(!f)return;const [,pts,cum,,part,pz,tor,fal,sube,pos]=f;
+    if(cum===100)add('elite');
+    if(pz>=50&&fal!=null&&pz/(pz+fal)>=.85)add('franco');
+    if((sube||0)>=60)add('cohete');
+    if((part||0)>=30)add('guerrero');
+    if(w>=ini)torn+=tor||0;
+    if(pos===1&&S.res[w].cerrada&&pts>0)add('campeon')});
+  if(torn>=3)add('torneos');
+  const {max}=rachaDe(nick);if(max>=2)add('racha2');if(max>=4)add('racha4');if(max>=8)add('racha8');
+  const k=String(nick).toLowerCase();
+  campeonesMes().forEach(c=>{if(c.mes<mesActual()&&c.top[0]&&String(c.top[0].nick).toLowerCase()===k&&c.top[0].pts>0)add('mes')});
+  return BADGES.map(([id,ico,nom,desc])=>({id,ico,nom,desc,n:n[id]||0}));
+}
+const icoNick=nick=>{const {r}=rachaDe(nick);return r>=2?`<span class="racha" title="${r} semanas seguidas con puntos">🔥${r}</span>`:''};
+function pintarBadges(nick){
+  const el=$('#meBadges');if(!el)return;const b=insignias(nick),got=b.filter(x=>x.n);
+  el.innerHTML=`<div class="card" style="margin-top:16px"><h3>Mis insignias <small class="mute" style="font-weight:600;font-size:13px">${got.length} de ${b.length}</small></h3>
+   <div class="badges">${b.map(x=>`<div class="badge${x.n?' on':''}" title="${esc(x.desc)}"><span class="bi">${x.ico}</span><b>${esc(x.nom)}${x.n>1?` ×${x.n}`:''}</b><small>${esc(x.desc)}</small></div>`).join('')}</div></div>`;
+}
+function pintarMes(){
+  const el=$('#mesBox');if(!el)return;if(S.modo!=='semana'){el.innerHTML='';return}
+  const cs=campeonesMes(),act=cs.find(c=>c.mes===mesActual()),prev=cs.filter(c=>c.mes<mesActual()).pop();
+  if(!act&&!prev){el.innerHTML='';return}
+  const med=['🥇','🥈','🥉'];
+  el.innerHTML=`<div class="mes">${act&&act.top.length?`<div><span class="tag">🌟 Campeón de ${esc(mesNom(act.mes))} (en juego)</span><div class="mesl">${act.top.map((o,i)=>`<span>${med[i]} <b>${esc(nombre(o.nick)||o.nick)}</b> ${fmt(o.pts)}</span>`).join('')}</div></div>`:''}
+   ${prev&&prev.top[0]?`<div><span class="tag">Campeón de ${esc(mesNom(prev.mes))}</span><div class="mesl"><span>🌟 <b>${esc(nombre(prev.top[0].nick)||prev.top[0].nick)}</b> ${fmt(prev.top[0].pts)}</span></div></div>`:''}</div>`;
+}
+
+// tarjeta para compartir (imagen 1080×1350)
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function fondo(c,W,H){const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0f3527');g.addColorStop(1,'#071c14');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.globalAlpha=.06;c.fillStyle='#fff';for(let i=0;i<8;i++)for(let j=0;j<10;j++)if((i+j)%2)c.fillRect(i*W/8,j*H/10,W/8,H/10);c.globalAlpha=1;
+  c.strokeStyle='#f5b700';c.lineWidth=10;rr(c,24,24,W-48,H-48,36);c.stroke()}
+function txt(c,t,x,y,size,color,weight=900,align='center'){c.font=`${weight} ${size}px Inter, system-ui, sans-serif`;c.fillStyle=color;c.textAlign=align;c.fillText(t,x,y)}
+function ajusta(c,t,max,size,weight=900){let s=size;do{c.font=`${weight} ${s}px Inter, system-ui, sans-serif`;s-=4}while(c.measureText(t).width>max&&s>30);return s+4}
+async function tarjetaAlumno(nick){
+  await document.fonts.load('900 60px Inter').catch(()=>{});
+  const f=todos(S.sem[NOW]).find(x=>String(x.nick).toLowerCase()===String(nick).toLowerCase());
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');fondo(c,W,H);
+  txt(c,'CHECK! ACADEMY',W/2,120,44,'#f5b700');txt(c,`Semana ${wkNum(NOW)} · ${wkRange(NOW)}`,W/2,175,32,'#bcd0c5',600);
+  txt(c,'♚',W/2,360,190,'#f5b700',400);
+  const nm=nombre(nick)||(f?f.nick:nick);txt(c,nm,W/2,490,ajusta(c,nm,900,78),'#f1ede2');
+  if(nombre(nick))txt(c,'@'+(f?f.nick:nick),W/2,545,34,'#bcd0c5',600);
+  const el=f&&elite(f);
+  c.fillStyle=el?'#f5b700':'rgba(255,255,255,.08)';rr(c,140,600,W-280,120,28);c.fill();
+  txt(c,el?'RETO ELITE COMPLETADO ✓':`Reto semanal: ${f?f.cumplimiento||0:0}%`,W/2,680,el?50:52,el?'#1a1300':'#f1ede2');
+  txt(c,`${fmt(f?f.pts:0)}`,W/2,880,150,'#f5b700');txt(c,'puntos esta semana',W/2,935,34,'#bcd0c5',600);
+  const pz=f?.puzzles||{},ac=acierto(pz.ok||0,pz.fallos||0);
+  const st=[[fmt(pz.ok||0),'puzzles bien'],[ac==null?'–':ac+'%','acierto'],[fmt(f?.partidas?.total||0),'partidas'],[f&&!f.cero?f.pos+'º':'–','puesto']];
+  st.forEach(([v,l],i)=>{const x=W/8+i*W/4;txt(c,v,x,1060,56,'#f1ede2');txt(c,l,x,1105,26,'#bcd0c5',600)});
+  const b=insignias(nick).filter(x=>x.n).map(x=>x.ico).join('  ');if(b)txt(c,b,W/2,1185,48,'#fff',400);
+  txt(c,'¿Quieres entrenar conmigo? Únete a Check!',W/2,1260,32,'#f1ede2',800);txt(c,'skool.com/check-2850',W/2,1300,30,'#f5b700',800);
+  return cv;
+}
+async function tarjetaResumen(w){
+  await document.fonts.load('900 60px Inter').catch(()=>{});
+  const d=S.sem[w],fs=(d?.filas||[]).filter(f=>f.estado==='ok'&&f.pts>0),g=ganadoresDe(d);
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');fondo(c,W,H);
+  txt(c,'RANKING CHECK!',W/2,130,64,'#f5b700');txt(c,`Semana ${wkNum(w)} · ${wkRange(w)}`,W/2,185,34,'#bcd0c5',600);
+  const pod=[fs[1],fs[0],fs[2]],hs=[230,300,180],cols=['#c9d1d6','#f5b700','#d08a4c'],xs=[W/2-300,W/2,W/2+300];
+  pod.forEach((f,i)=>{if(!f)return;const h=hs[i],x=xs[i],y=720-h;c.fillStyle=cols[i];rr(c,x-130,y,260,h,18);c.fill();
+    txt(c,String([2,1,3][i]),x,y+h/2+30,90,'rgba(0,0,0,.35)');const nm=nombre(f.nick)||f.nick;
+    txt(c,nm,x,y-70,ajusta(c,nm,280,40),'#f1ede2');txt(c,fmt(f.pts)+' pts',x,y-25,32,'#bcd0c5',700)});
+  txt(c,`👑 Clase Elite: ${g.length} ganador${g.length===1?'':'es'}`,W/2,820,46,'#f5b700');
+  const names=g.slice(0,12).map(f=>nombre(f.nick)||f.nick);
+  for(let i=0;i<names.length;i+=3)txt(c,names.slice(i,i+3).join(' · '),W/2,885+(i/3)*50,32,'#f1ede2',700);
+  if(g.length>12)txt(c,`y ${g.length-12} más`,W/2,885+4*50,30,'#bcd0c5',600);
+  const st=[[fmt(fs.length),'alumnos activos'],[fmt(fs.reduce((a,f)=>a+(f.partidas?.total||0),0)),'partidas'],[fmt(fs.reduce((a,f)=>a+(f.puzzles?.ok||0),0)),'puzzles bien']];
+  st.forEach(([v,l],i)=>{const x=W/6+i*W/3;txt(c,v,x,1170,60,'#f1ede2');txt(c,l,x,1215,28,'#bcd0c5',600)});
+  txt(c,'Mira tu progreso: yasechess.github.io/ranking-check',W/2,1290,30,'#f5b700',800);
+  return cv;
+}
+function modal(html){let m=$('#modal');if(!m){m=document.createElement('div');m.id='modal';m.className='modal';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-x]'))m.hidden=true})}m.innerHTML=`<div class="mbox"><button class="ghost mx" data-x aria-label="Cerrar">✕</button>${html}</div>`;m.hidden=false;return m}
+async function compartirCanvas(cv,nombreArchivo,texto){
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const file=new File([blob],nombreArchivo,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:texto});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombreArchivo;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);flash('Imagen descargada');
+}
+async function abrirTarjeta(nick){
+  const m=modal('<p class="mute">Preparando tu tarjeta…</p>');const cv=await tarjetaAlumno(nick);
+  const f=todos(S.sem[NOW]).find(x=>String(x.nick).toLowerCase()===String(nick).toLowerCase());
+  const texto=f&&elite(f)?`¡Completé el reto Elite de Check! Academy esta semana! ♚ ${WEB}`:`Mi semana en Check! Academy: ${fmt(f?f.pts:0)} puntos ♚ ${WEB}`;
+  m.querySelector('.mbox').innerHTML=`<button class="ghost mx" data-x aria-label="Cerrar">✕</button><h3>Tu tarjeta de la semana</h3><img src="${cv.toDataURL('image/png')}" alt="Tarjeta de la semana" class="mimg"><div class="ctrl" style="justify-content:center"><button class="gold" id="mShare">Compartir</button><button class="ghost" id="mDown">Descargar</button></div><p class="small mute" style="text-align:center">Compártela en Instagram, WhatsApp o Facebook y etiqueta a Check!</p>`;
+  $('#mShare').onclick=()=>compartirCanvas(cv,`check-semana-${wkNum(NOW)}.png`,texto);
+  $('#mDown').onclick=async()=>{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`check-semana-${wkNum(NOW)}.png`;a.click()};
+}
+
+// resumen para Skool
+S.resW=null;
+function textoResumen(w){
+  const d=S.sem[w],fs=(d?.filas||[]).filter(f=>f.estado==='ok'&&f.pts>0),g=ganadoresDe(d),med=['🥇','🥈','🥉'];
+  const nm=f=>nombre(f.nick)?`${nombre(f.nick)} (${f.nick})`:f.nick;
+  const rachas=fs.map(f=>({f,r:rachaDe(f.nick).r})).filter(x=>x.r>=2).sort((a,b)=>b.r-a.r).slice(0,5);
+  const cm=campeonesMes().find(c=>c.mes===mesDe(w));
+  const L=[`🏆 RANKING CHECK! · Semana ${wkNum(w)} (${wkRange(w)})`,'',...fs.slice(0,3).map((f,i)=>`${med[i]} ${nm(f)} — ${fmt(f.pts)} pts`),'',
+    g.length?`👑 Completaron el reto y van a la clase Elite con Yuri González (${g.length}):\n${g.map(nm).join(', ')}`:'👑 Esta semana nadie completó el reto. ¡La próxima es tuya!','',
+    `📊 ${fmt(fs.length)} alumnos activos · ${fmt(fs.reduce((a,f)=>a+(f.partidas?.total||0),0))} partidas · ${fmt(fs.reduce((a,f)=>a+(f.puzzles?.ok||0),0))} puzzles bien`];
+  if(rachas.length)L.push(`🔥 En racha: ${rachas.map(x=>`${nombre(x.f.nick)||x.f.nick} (${x.r} semanas)`).join(', ')}`);
+  if(cm&&cm.top[0])L.push(`🌟 Líder de ${mesNom(cm.mes)}: ${nombre(cm.top[0].nick)||cm.top[0].nick} con ${fmt(cm.top[0].pts)} pts`);
+  L.push('',`🎯 Reto de esta semana: ${P().metaReto} puntos con al menos ${P().retoMinPuzzles} puzzles bien y ${P().retoMinPartidas} partidas.`,`👉 Mira tu progreso y tus metas de hoy: ${WEB}`);
+  return L.join('\n');
+}
+async function renderResumen(){
+  const ws=Object.keys(S.idx||{}).sort().reverse();if(!ws.length){$('#zBox').innerHTML='<p class="mute">Cargando…</p>';return}
+  if(!S.resW||!ws.includes(S.resW))S.resW=ws.find(w=>S.idx[w].cerrada)||ws[0];
+  const w=S.resW;$('#zSel').innerHTML=ws.map(x=>`<option value="${x}"${x===w?' selected':''}>Semana ${wkNum(x)} · ${wkRange(x)}${S.idx[x].cerrada?'':' (en juego)'}</option>`).join('');
+  if(!S.sem[w]){watchSem(w);$('#zBox').innerHTML='<p class="mute">Cargando la semana…</p>';return}
+  const t=textoResumen(w),cv=await tarjetaResumen(w);
+  $('#zBox').innerHTML=`<div class="split"><div class="card"><h3>Imagen</h3><img src="${cv.toDataURL('image/png')}" alt="Resumen de la semana" class="mimg"><button class="gold" id="zImg">Descargar imagen</button></div>
+   <div class="card"><h3>Texto para Skool</h3><textarea id="zTxt" rows="18" style="width:100%;font:inherit">${esc(t)}</textarea><button class="gold" id="zCopy">Copiar texto</button></div></div>`;
+  $('#zImg').onclick=async()=>{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ranking-check-semana-${wkNum(w)}.png`;a.click()};
+  $('#zCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#zTxt').value);flash('Texto copiado')}catch(_){$('#zTxt').select();document.execCommand('copy');flash('Texto copiado')}};
+}
+Object.assign(window,{abrirTarjeta});
+
 // ---- mi progreso
 function renderMe(){
   $('#meNick').value=S.yo;
@@ -515,12 +688,12 @@ function renderMe(){
   const {weeks,arr}=(()=>{const s=S.sel;S.sel=NOW;const t=temporada();S.sel=s;return t})();
   const t=arr.find(o=>isMe(o.nick));
   if(!f&&!t&&(S.cfg.excluidos||[]).some(n=>String(n).toLowerCase()===S.yo.toLowerCase())){box.innerHTML=`<div id="meHoy"></div><div id="mePz"></div><div class="note"><b>${esc(S.yo)}</b> está fuera del ranking porque es cuenta de entrenador.</div>`;return}
-  if(!f&&!t){box.innerHTML=`<div class="note">No encontramos a <b>${esc(S.yo)}</b> en el ranking. Únete al equipo de Check! en Lichess${S.cfg.equipo?` (<a href="https://lichess.org/team/${encodeURIComponent(S.cfg.equipo)}" target="_blank" rel="noopener">lichess.org/team/${esc(S.cfg.equipo)}</a>)`:''} y aparecerás en la siguiente actualización.</div>`;return}
+  if(!f&&!t){box.innerHTML=`<div class="note">No encontramos a <b>${esc(S.yo)}</b> en el ranking. Únete al equipo de Check! en Lichess${S.cfg.equipo?` (<a href="https://lichess.org/team/${encodeURIComponent(S.cfg.equipo)}" target="_blank" rel="noopener">lichess.org/team/${esc(S.cfg.equipo)}</a>)`:''} y aparecerás en la siguiente actualización. ¿Aún no eres alumno? <a href="https://www.skool.com/check-2850/about" target="_blank" rel="noopener">Únete a Check!</a></div>`;return}
   if(f&&f.estado!=='ok'){box.innerHTML=`<div class="note warn">No encontramos la cuenta ${esc(f.nick)} en Lichess. Revisa que el nick esté bien escrito.</div>`;return}
   const rs=retosSemana(NOW),last=weeks.slice(-10),mx=Math.max(1,...last.map(w=>t?.hist[w]||0));
   const top=f?(elite(f)?`<div class="note" style="margin-bottom:16px;border-color:var(--gold)"><b>¡Reto semanal completado!</b> Estás en la lista de la clase Elite de este domingo.</div>`:`<div class="note" style="margin-bottom:16px">Llevas el <b>${esc(f.cumplimiento||0)}%</b> del reto semanal. ${retoTexto()} Complétalo antes del sábado por la noche para entrar en la clase Elite del domingo.</div>`):'';
   const nueva=f&&f.faltan?`<div class="note warn" style="margin-bottom:16px">Tu cuenta tiene menos de ${P().minPartidas} partidas de blitz y rápidas: te faltan ${esc(f.faltan)}. ¡Juega más para que tus partidas empiecen a sumar puntos!</div>`:'';
-  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div><div id="mePz"></div>${top}${nueva}<div class="grid">
+  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div><div id="mePz"></div>${top}${f?`<div style="margin:-4px 0 16px"><button class="gold" onclick="abrirTarjeta('${esc(f.nick)}')">📸 Compartir mi semana</button></div>`:''}${nueva}<div class="grid">
    <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
    <div class="card"><span class="tag">${esc(S.cfg.temporadaNombre||'Temporada')}</span><div class="big">${t?fmt(t.pts):0} pts</div><div>${t?`Puesto <b>${t.pos}</b> · racha de ${t.racha} semana${t.racha===1?'':'s'}`:'–'}</div></div>
    <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos extra',f.ptsRetos],['Puzzles',(f.ptsPuzzles||0)+(f.ptsAcierto||0)],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
@@ -529,7 +702,9 @@ function renderMe(){
    <div class="card"><h3>Reto semanal</h3>${retoBars(f)}${rs.length?'<h3 style="margin-top:8px">Retos extra</h3>':''}${rs.length?rs.map(r=>{const a=f&&(f.retos||{})[r.id];return `<div><div style="font-weight:700">${esc(r.titulo||retoTxt(r))}</div><div class="pct"><div class="bar"><i style="width:${Math.round((a?.pct||0)*100)}%"></i></div><b class="num">${esc(a?.v||0)}/${esc(r.meta)}</b></div></div>`}).join(''):''}</div>
    <div class="card"><h3>Mis semanas</h3>${last.length?`<div class="hbars">${last.map(w=>{const v=t?.hist[w]||0;return `<div title="Semana ${wkNum(w)}: ${v} pts"><span class="num">${fmt(v)}</span><i style="height:${Math.round(100*v/mx)}%"></i><span>S${wkNum(w)}</span></div>`}).join('')}</div>`:'<span class="mute">Aún no hay historial.</span>'}</div>
   </div>
+  <div id="meBadges"></div>
   ${f?`<div class="note" style="margin-top:16px">${detalle(f,rs,true)}</div>`:''}`;
+  pintarBadges((f||t).nick);
 }
 
 // ---- reglas
@@ -589,7 +764,7 @@ function renderCoach(){
 }
 
 // ---- router
-const VIEWS=['ranking','retos','elite','progreso','reglas','entrenador'];
+const VIEWS=['ranking','retos','elite','progreso','reglas','entrenador','resumen'];
 function ganadoresDe(d){if(!d)return[];const fs=(d.filas||[]).filter(f=>f.estado==='ok');return Array.isArray(d.ganadores)?d.ganadores.map(n=>fs.find(f=>f.nick===n)||{nick:n}):fs.filter(elite)}
 // ---- acceso Elite con login de Lichess (OAuth PKCE en el navegador + Worker que guarda el link)
 const ELITE_API='https://check-elite1.yasechess.workers.dev';  // URL del Worker de Cloudflare, p. ej. https://check-elite.TU-USUARIO.workers.dev
@@ -689,12 +864,13 @@ function renderElite(){
   $('#ePrev').innerHTML=pg.length?`<h3>Ganadores de la semana pasada</h3><div style="margin-top:8px">${pg.map(f=>`<span class="chip">${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div>`:'';
 }
 
-function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v)||(v==='entrenador'&&!S.canEdit))v='ranking';VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));S.view=v;render()}
+function route(){const md=document.getElementById('modal');if(md)md.hidden=true;let v=(location.hash||'').slice(1);if(!VIEWS.includes(v)||(v==='entrenador'&&!S.canEdit))v='ranking';VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));S.view=v;render()}
 function render(){
-  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='entrenador')renderCoach();
+  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='resumen')renderResumen();else if(S.view==='entrenador')renderCoach();
   $('#ft').textContent=S.cfg.temporadaNombre||'';
   try{pintarHoy();if(S.yo&&(S.view==='ranking'||S.view==='progreso'))cargarHoy()}catch(e){console.error(e)}
   try{if(S.view==='progreso'){pintarPz();cargarPz()}}catch(e){console.error(e)}
+  try{if(S.view==='ranking')pintarMes()}catch(e){console.error(e)}
 }
 
 // ---- eventos
@@ -705,6 +881,7 @@ $('#q').oninput=e=>{S.q=e.target.value;render()};
 const toggleRow=tr=>{const k=tr.dataset.k;S.open=S.open===k?null:k;render()};
 $('#tbl').onclick=e=>{const tr=e.target.closest('tr.row');if(tr)toggleRow(tr)};
 $('#tbl').onkeydown=e=>{const tr=e.target.closest('tr.row');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleRow(tr)}};
+$('#zSel').onchange=e=>{S.resW=e.target.value;renderResumen()};
 $('#meForm').onsubmit=e=>{e.preventDefault();S.yo=$('#meNick').value.trim();try{localStorage.setItem('checkNick',S.yo)}catch(_){}render()};
 $('#fTipo').onchange=()=>syncForm(true);
 ['#fMeta','#fRit','#fAp','#fCol','#fSem'].forEach(s=>$(s).addEventListener('change',()=>syncForm(false)));
