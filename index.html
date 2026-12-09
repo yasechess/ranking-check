@@ -537,7 +537,7 @@ function pintarHoy(){
 const SKOOL='https://www.skool.com/check-2850/about';
 const WEB='https://yasechess.github.io/ranking-check/';
 const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const mesDe=w=>{const t=new Date(wkStart(w).getTime()+3*864e5);return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}`};
+const mesDe=w=>{const t=new Date(wkStart(w).getTime()+6*864e5);return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}`};
 const mesNom=k=>{const [y,m]=k.split('-').map(Number);return MESL[m-1]+' '+y};
 const filaRes=(w,nick)=>{const r=S.res[w];if(!r)return null;const k=String(nick).toLowerCase();return (r.filas||[]).find(f=>String(f[0]).toLowerCase()===k)||null};
 const semanasTodas=()=>Object.keys(S.res).sort();
@@ -546,6 +546,8 @@ function campeonesMes(){
   return Object.keys(m).sort().map(k=>({mes:k,top:Object.values(m[k]).sort((a,b)=>b.pts-a.pts).slice(0,3)}));
 }
 const mesActual=()=>mesDe(NOW);
+// último domingo del mes (cierre del premio mensual)
+const finMes=k=>{const [y,m]=k.split('-').map(Number);const d=new Date(Date.UTC(y,m,0));d.setUTCDate(d.getUTCDate()-d.getUTCDay());return d};
 function rachaDe(nick){const ws=semanasTodas().filter(w=>w<=NOW);let r=0,max=0,cur=0;
   ws.forEach(w=>{const f=filaRes(w,nick);if(f&&f[1]>0){cur++;max=Math.max(max,cur)}else if(w!==NOW)cur=0});
   for(let i=ws.length-1;i>=0;i--){const f=filaRes(ws[i],nick);if(f&&f[1]>0)r++;else if(ws[i]!==NOW)break}
@@ -560,7 +562,7 @@ const BADGES=[
   ['guerrero','⚔️','Guerrero','30+ partidas en una semana'],
   ['torneos','🏟️','Torneísta','3 torneos del equipo en la temporada'],
   ['campeon','🥇','Campeón de la semana','Terminar 1º una semana'],
-  ['mes','🌟','Campeón del mes','Sumar más puntos que nadie en un mes']];
+  ['mes','🌟','Podio del mes','Quedar entre los 3 mejores de un mes (premiado)']];
 function insignias(nick){
   const ws=semanasTodas(),ini=S.cfg.temporadaInicio||'0000-W00',n={};
   const add=(k,c=1)=>n[k]=(n[k]||0)+c;
@@ -575,7 +577,7 @@ function insignias(nick){
   if(torn>=3)add('torneos');
   const {max}=rachaDe(nick);if(max>=2)add('racha2');if(max>=4)add('racha4');if(max>=8)add('racha8');
   const k=String(nick).toLowerCase();
-  campeonesMes().forEach(c=>{if(c.mes<mesActual()&&c.top[0]&&String(c.top[0].nick).toLowerCase()===k&&c.top[0].pts>0)add('mes')});
+  campeonesMes().forEach(c=>{if(c.mes<mesActual()&&c.top.some(o=>String(o.nick).toLowerCase()===k&&o.pts>0))add('mes')});
   return BADGES.map(([id,ico,nom,desc])=>({id,ico,nom,desc,n:n[id]||0}));
 }
 const icoNick=nick=>{const {r}=rachaDe(nick);return r>=2?`<span class="racha" title="${r} semanas seguidas con puntos">🔥${r}</span>`:''};
@@ -589,8 +591,9 @@ function pintarMes(){
   const cs=campeonesMes(),act=cs.find(c=>c.mes===mesActual()),prev=cs.filter(c=>c.mes<mesActual()).pop();
   if(!act&&!prev){el.innerHTML='';return}
   const med=['🥇','🥈','🥉'];
-  el.innerHTML=`<div class="mes">${act&&act.top.length?`<div><span class="tag">🌟 Campeón de ${esc(mesNom(act.mes))} (en juego)</span><div class="mesl">${act.top.map((o,i)=>`<span>${med[i]} <b>${esc(nombre(o.nick)||o.nick)}</b> ${fmt(o.pts)}</span>`).join('')}</div></div>`:''}
-   ${prev&&prev.top[0]?`<div><span class="tag">Campeón de ${esc(mesNom(prev.mes))}</span><div class="mesl"><span>🌟 <b>${esc(nombre(prev.top[0].nick)||prev.top[0].nick)}</b> ${fmt(prev.top[0].pts)}</span></div></div>`:''}</div>`;
+  const fin=finMes(mesActual());
+  el.innerHTML=`<div class="mes">${act&&act.top.length?`<div><span class="tag">🎁 Top 3 de ${esc(mesNom(act.mes))} · premio: una clase o actividad especial</span><div class="mesl">${act.top.map((o,i)=>`<span>${med[i]} <b>${esc(nombre(o.nick)||o.nick)}</b> ${fmt(o.pts)}</span>`).join('')}</div><div class="small mute" style="margin-top:4px">Se cierra el domingo ${fin.getUTCDate()} de ${MESL[fin.getUTCMonth()]} y los premiados se anuncian el día 1.</div></div>`:''}
+   ${prev&&prev.top[0]?`<div><span class="tag">🏆 Premiados de ${esc(mesNom(prev.mes))}</span><div class="mesl">${prev.top.map((o,i)=>`<span>${med[i]} <b>${esc(nombre(o.nick)||o.nick)}</b> ${fmt(o.pts)}</span>`).join('')}</div></div>`:''}</div>`;
 }
 
 // tarjeta para compartir (imagen 1080×1350)
@@ -663,7 +666,7 @@ function textoResumen(w){
     g.length?`👑 Completaron el reto y van a la clase Elite con Yuri González (${g.length}):\n${g.map(nm).join(', ')}`:'👑 Esta semana nadie completó el reto. ¡La próxima es tuya!','',
     `📊 ${fmt(fs.length)} alumnos activos · ${fmt(fs.reduce((a,f)=>a+(f.partidas?.total||0),0))} partidas · ${fmt(fs.reduce((a,f)=>a+(f.puzzles?.ok||0),0))} puzzles bien`];
   if(rachas.length)L.push(`🔥 En racha: ${rachas.map(x=>`${nombre(x.f.nick)||x.f.nick} (${x.r} semanas)`).join(', ')}`);
-  if(cm&&cm.top[0])L.push(`🌟 Líder de ${mesNom(cm.mes)}: ${nombre(cm.top[0].nick)||cm.top[0].nick} con ${fmt(cm.top[0].pts)} pts`);
+  if(cm&&cm.top.length)L.push(`🎁 Top 3 de ${mesNom(cm.mes)} (premio: clase o actividad especial): ${cm.top.map((o,i)=>`${i+1}º ${nombre(o.nick)||o.nick} ${fmt(o.pts)}`).join(' · ')}`);
   L.push('',`🎯 Reto de esta semana: ${P().metaReto} puntos con al menos ${P().retoMinPuzzles} puzzles bien y ${P().retoMinPartidas} partidas.`,`👉 Mira tu progreso y tus metas de hoy: ${WEB}`);
   return L.join('\n');
 }
@@ -673,9 +676,13 @@ async function renderResumen(){
   const w=S.resW;$('#zSel').innerHTML=ws.map(x=>`<option value="${x}"${x===w?' selected':''}>Semana ${wkNum(x)} · ${wkRange(x)}${S.idx[x].cerrada?'':' (en juego)'}</option>`).join('');
   if(!S.sem[w]){watchSem(w);$('#zBox').innerHTML='<p class="mute">Cargando la semana…</p>';return}
   const t=textoResumen(w),cv=await tarjetaResumen(w);
-  $('#zBox').innerHTML=`<div class="split"><div class="card"><h3>Imagen</h3><img src="${cv.toDataURL('image/png')}" alt="Resumen de la semana" class="mimg"><button class="gold" id="zImg">Descargar imagen</button></div>
+  const cm=campeonesMes().filter(c=>c.mes<mesActual()&&c.top.length).pop(),med=['🥇','🥈','🥉'];
+  const tm=cm?[`🎁 PREMIADOS DE ${mesNom(cm.mes).toUpperCase()} · Ranking Check!`,'',...cm.top.map((o,i)=>`${med[i]} ${nombre(o.nick)?nombre(o.nick)+' ('+o.nick+')':o.nick} — ${fmt(o.pts)} pts`),'','¡Felicidades! Los 3 ganan una clase o actividad especial. Os escribo por privado para coordinarla.','',`El top 3 de ${mesNom(mesActual())} ya está en juego 👉 ${WEB}`].join('\n'):'';
+  const bloqueMes=cm?`<div class="card" style="margin-bottom:16px;border-color:var(--gold)"><h3>🎁 Premiados de ${esc(mesNom(cm.mes))} (para anunciar el día 1)</h3><textarea id="zMes" rows="9" style="width:100%;font:inherit">${esc(tm)}</textarea><button class="gold" id="zMesCopy">Copiar anuncio del mes</button></div>`:`<div class="note mute" style="margin-bottom:16px">🎁 El anuncio de los 3 premiados del mes aparecerá aquí el día 1 de cada mes (el primero, el 1 de enero para diciembre).</div>`;
+  $('#zBox').innerHTML=bloqueMes+`<div class="split"><div class="card"><h3>Imagen</h3><img src="${cv.toDataURL('image/png')}" alt="Resumen de la semana" class="mimg"><button class="gold" id="zImg">Descargar imagen</button></div>
    <div class="card"><h3>Texto para Skool</h3><textarea id="zTxt" rows="18" style="width:100%;font:inherit">${esc(t)}</textarea><button class="gold" id="zCopy">Copiar texto</button></div></div>`;
   $('#zImg').onclick=async()=>{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ranking-check-semana-${wkNum(w)}.png`;a.click()};
+  if($('#zMesCopy'))$('#zMesCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#zMes').value);flash('Anuncio copiado')}catch(_){$('#zMes').select();document.execCommand('copy');flash('Anuncio copiado')}};
   $('#zCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#zTxt').value);flash('Texto copiado')}catch(_){$('#zTxt').select();document.execCommand('copy');flash('Texto copiado')}};
 }
 Object.assign(window,{abrirTarjeta});
@@ -719,6 +726,7 @@ function renderRules(){
    ['Subir rating',`Cuanto más subes de rating en la semana (sumando blitz, rápidas y clásicas), más puntos: ${[...p.ratingTramos].reverse().map(x=>'+'+x[0]+' → <b>'+x[1]+'</b>').join(', ')}.`],
    ['Torneos de Lichess',`Los buenos resultados en cualquier torneo de Lichess suman: 1º <b>${p.torneoLichessPodio[0]}</b>, 2º <b>${p.torneoLichessPodio[1]}</b>, 3º <b>${p.torneoLichessPodio[2]}</b>; top ${p.torneoLichessPct.map(x=>x[0]+'% '+x[1]).join(', top ')}. Hasta ${p.topeTorneosLichess} a la semana.`],
    ['Torneos del equipo y ligas',`También cuentan las Team Battles de liga (Lichess Liga, Mega Team Battle…) en las que juega Check!. Si el equipo queda en el top ${(p.bonoEquipoLiga||[]).map(x=>x[0]+'% (+'+x[1]+')').join(', ')}, cada jugador que puntuó gana ese bono. <b>${p.torneoParticipar}</b> por jugar cada torneo, más tus puntos del torneo (arena: tu puntuación; suizo: ${p.puntoSuizo} por punto), hasta ${p.topeArena} por torneo. Podio entre alumnos de Check!: +${p.podio.join(' / +')}.`],
+   ['🎁 Premios del mes',`Los <b>3 alumnos con más puntos de cada mes</b> ganan una clase o actividad especial. Cuentan las semanas que terminan (domingo) dentro de ese mes. El día 1 de cada mes se anuncian los 3 premiados en el ranking y en Skool.`],
    ['Temporada','Los puntos de cada semana se suman en la clasificación de la temporada. La racha cuenta las semanas seguidas con puntos.'],
    ['Juego limpio','Si Lichess cierra una cuenta por juego sucio, desaparece del ranking. Las partidas casuales, de variantes y ultrabala no cuentan.']];
   $('#rules').innerHTML=R.map(([h,t])=>`<div class="card"><h3>${h}</h3><div>${t}</div></div>`).join('');
