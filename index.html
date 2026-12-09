@@ -804,6 +804,15 @@ async function cargarElite(force){
   try{EL.res=await eliteApi('GET','/elite');EL.t=Date.now()}catch(e){EL.err=tok()?'No pudimos comprobar tu acceso ahora mismo.':'Tu sesión de Lichess caducó. Vuelve a entrar.'}
   EL.cargando=false;pintarAcceso();
 }
+const AV={res:null,cargando:false};
+async function cargarAvisos(force){if(AV.cargando||(!force&&AV.res))return;AV.cargando=true;try{AV.res=await eliteApi('GET','/avisos')}catch(e){AV.res={error:e.message}}AV.cargando=false;pintarAcceso()}
+async function enviarAvisosYa(){if(!confirm('¿Enviar ahora el mensaje de Lichess a los alumnos pendientes de la lista?'))return;try{const r=await eliteApi('POST','/avisos/enviar');flash(r.error||`Enviados: ${r.enviados.length}${r.fallidos?.length?` · fallaron ${r.fallidos.length}`:''}`);cargarAvisos(true)}catch(e){flash(e.message)}}
+function avisosHTML(){const a=AV.res;if(!a)return '<p class="small mute">Cargando avisos…</p>';if(a.error)return `<p class="small mute">${esc(a.error)}</p>`;
+  const pend=a.lista.filter(x=>!x.enviado);
+  return `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3>Aviso del viernes por Lichess ${a.activo?'<span style="color:var(--ok)">· activo</span>':'<span class="warn">· falta activarlo</span>'}</h3>
+   <div class="small">${a.activo?'Se envía solo cada viernes por la mañana a quien va entre 60% y 99% del reto.':'Para activarlo, añade el token de Lichess en Cloudflare (te lo expliqué en el chat).'} ${a.lista.length} alumno${a.lista.length===1?'':'s'} en la lista hoy, ${pend.length} sin aviso.${a.ultimoEnvio?` Último envío: ${new Date(a.ultimoEnvio.t).toLocaleString('es',{weekday:'short',hour:'numeric',minute:'2-digit'})}, ${a.ultimoEnvio.enviados.length} enviados.`:''}</div>
+   ${a.lista.length?`<details style="margin-top:8px"><summary class="small" style="cursor:pointer;font-weight:800">Ver la lista y el mensaje</summary><p class="small mute" style="white-space:pre-wrap">${esc(a.lista[0].texto)}</p><div>${a.lista.map(x=>`<span class="chip">${esc(x.nick)} · ${x.cumplimiento}%${x.enviado?' ✓':''}</span>`).join('')}</div></details>`:''}
+   ${a.activo&&pend.length?`<button class="ghost" style="margin-top:10px" onclick="enviarAvisosYa()">Enviar ahora a ${pend.length}</button>`:''}</div>`}
 async function guardarLink(e){e.preventDefault();const v=$('#eLink').value.trim();
   try{await eliteApi('POST','/elite/link',{link:v});flash('Link publicado para los ganadores');cargarElite(true)}catch(err){flash(err.message)}}
 async function borrarLink(){try{await eliteApi('DELETE','/elite/link');flash('Link borrado');cargarElite(true)}catch(err){flash(err.message)}}
@@ -817,8 +826,8 @@ function pintarAcceso(){
   if(r.admin){
     const act=r.link?`Link publicado: <a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link)}</a>`:'Todavía no hay link para esta semana.';
     el.innerHTML=caja('win','🛠️','Panel del entrenador · link de la clase Elite',`${act}<br><span class="small mute">Lo ven solo los ${r.ganadores.length} ganadores de la semana ${wkNum(r.semana)} (${esc(r.ganadores.join(', ')||'ninguno todavía')}). El lunes deja de mostrarse solo.</span>
-      <form onsubmit="guardarLink(event)" class="ctrl" style="margin-top:12px"><input id="eLink" type="url" required placeholder="Pega aquí el link de Zoom / Meet / Skool" value="${esc(r.link||'')}" aria-label="Link de la clase Elite"><button class="gold" type="submit">Publicar link</button>${r.link?'<button type="button" class="ghost" onclick="borrarLink()">Borrar</button>':''}</form>`);
-    return}
+      <form onsubmit="guardarLink(event)" class="ctrl" style="margin-top:12px"><input id="eLink" type="url" required placeholder="Pega aquí el link de Zoom / Meet / Skool" value="${esc(r.link||'')}" aria-label="Link de la clase Elite"><button class="gold" type="submit">Publicar link</button>${r.link?'<button type="button" class="ghost" onclick="borrarLink()">Borrar</button>':''}</form>${avisosHTML()}`);
+    cargarAvisos();return}
   if(r.gano&&r.link){el.innerHTML=caja('win','🏆','¡Completaste el reto! Esta es tu clase Elite',`Clase con Yuri González este domingo. El link es solo para ti: no lo compartas.`,`<a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">Entrar a la clase</a>`);return}
   if(r.gano){el.innerHTML=caja('win','🏆','¡Completaste el reto!','Tienes tu lugar en la clase Elite. El link aparecerá aquí el domingo por la mañana: vuelve a entrar a esta página.',`<button class="ghost" onclick="cargarElite(true)">Actualizar</button>`);return}
   el.innerHTML=caja('','🔒','Todavía no tienes acceso',`Llevas el <b>${esc(r.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado por la noche para desbloquear el link de la clase Elite. La lista se actualiza cada noche.`,`<a class="btn" href="#retos">Ver el reto</a>`);
@@ -847,7 +856,7 @@ function pintarPz(){
    <p class="small mute" style="margin:0">La dificultad se calcula con el rating de cada puzzle frente a tu rating de puzzles. Solo suman los puzzles bien resueltos. Tus puntos del ranking se actualizan cada noche.</p>`);
 }
 
-Object.assign(window,{cargarPz,liLogin,liSalir,cargarElite,guardarLink,borrarLink,cargarHoy});
+Object.assign(window,{enviarAvisosYa,cargarPz,liLogin,liSalir,cargarElite,guardarLink,borrarLink,cargarHoy});
 
 function renderElite(){
   pintarAcceso();cargarElite();

@@ -5,6 +5,10 @@
 // DELETE /elite/link   -> el entrenador borra el link
 // GET    /puzzles/yo   -> (alumno con login) calcula sus puzzles de la semana por dificultad y guarda su permiso
 // GET    /puzzles      -> (público) resumen de la semana de todos los alumnos con permiso; refresca algunos viejos
+// GET    /avisos       -> (entrenador) vista previa del aviso del viernes
+// POST   /avisos/enviar-> (entrenador) envía ahora los avisos pendientes
+// Cron (viernes): envía por mensaje privado de Lichess un aviso a quien va entre 60% y 99% del reto.
+//   Necesita el secreto LICHESS_TOKEN (token de YasseQuesada con permiso msg:write).
 
 const SITE = 'https://yasechess.github.io/ranking-check/';
 const ORIGINS = ['https://yasechess.github.io'];
@@ -116,6 +120,60 @@ async function datosSemana(semana) {
   return d || { ganadores: [], filas: [], ceros: [] };
 }
 
+const AVISO_MIN = 60, AVISO_MAX_POR_ENVIO = 40;
+
+async function nombresWeb() {
+  const c = await fetch(`${SITE}data/config.json?v=${Math.floor(Date.now() / 60000)}`).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  return (c && c.nombres) || {};
+}
+
+function textoAviso(f, pesos, nombres) {
+  const p = Object.assign({ metaReto: 200, retoMinPuzzles: 30, retoMinPartidas: 5 }, pesos || {});
+  const r = f.reto || { pts: f.pts || 0, puzzles: (f.puzzles || {}).ok || 0, partidas: (f.partidas || {}).total || 0 };
+  const falta = [];
+  if (r.pts < p.metaReto) falta.push(`${p.metaReto - r.pts} puntos`);
+  if (r.puzzles < p.retoMinPuzzles) falta.push(`${p.retoMinPuzzles - r.puzzles} puzzles bien`);
+  if (r.partidas < p.retoMinPartidas) falta.push(`${p.retoMinPartidas - r.partidas} partida${p.retoMinPartidas - r.partidas === 1 ? '' : 's'}`);
+  const nom = String(nombres[String(f.nick).toLowerCase()] || '').split(' ')[0] || f.nick;
+  return `¡Hola ${nom}! Vas al ${f.cumplimiento}% del reto semanal de Check! Academy. Solo necesitas ${falta.join(' y ').replace(/ y (?=[^y]* y )/, ', ')} más. ` +
+    `Si lo completas antes del sábado por la noche, entras a la clase Elite del domingo con Yuri González. ¡Tú puedes! ` +
+    `Mira tu progreso: ${SITE}#progreso — GM Yasser Quesada`;
+}
+
+async function avisosPendientes(env, semana) {
+  const d = await datosSemana(semana);
+  const nombres = await nombresWeb();
+  const lista = [];
+  for (const f of d.filas || []) {
+    if (f.estado !== 'ok' || f.cumplimiento == null || f.cumplimiento < AVISO_MIN || f.cumplimiento >= 100) continue;
+    const id = String(f.nick).toLowerCase();
+    const enviado = !!(await env.ELITE.get(`aviso:${semana}:${id}`));
+    lista.push({ nick: f.nick, id, cumplimiento: f.cumplimiento, enviado, texto: textoAviso(f, d.pesos, nombres) });
+  }
+  return { lista, actualizado: d.actualizado || null };
+}
+
+async function enviarAvisos(env, semana) {
+  if (!env.LICHESS_TOKEN) return { error: 'Falta el secreto LICHESS_TOKEN en Cloudflare', enviados: [] };
+  const { lista } = await avisosPendientes(env, semana);
+  const enviados = [], fallidos = [];
+  for (const a of lista.filter(x => !x.enviado).slice(0, AVISO_MAX_POR_ENVIO)) {
+    const r = await fetch(`https://lichess.org/inbox/${encodeURIComponent(a.nick)}`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + env.LICHESS_TOKEN, 'Content-Type': 'application/x-www-form-urlencoded', ...UA },
+      body: new URLSearchParams({ text: a.texto }),
+    });
+    if (r.ok) {
+      await env.ELITE.put(`aviso:${semana}:${a.id}`, String(Date.now()), { expirationTtl: 60 * 60 * 24 * 10 });
+      enviados.push(a.nick);
+    } else fallidos.push({ nick: a.nick, status: r.status });
+    if (r.status === 429) break;
+    await new Promise(z => setTimeout(z, 1500));
+  }
+  await env.ELITE.put(`avisolog:${semana}`, JSON.stringify({ t: Date.now(), enviados, fallidos }), { expirationTtl: 60 * 60 * 24 * 40 });
+  return { enviados, fallidos };
+}
+
 function urlValida(s) {
   try {
     const u = new URL(String(s).trim());
@@ -126,6 +184,10 @@ function urlValida(s) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(enviarAvisos(env, wkId(new Date())));
+  },
+
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     const path = new URL(req.url).pathname.replace(/\/+$/, '');
@@ -208,6 +270,18 @@ export default {
       if (d.sinPermiso) return json(req, { sinPermiso: true, nick: yo.nombre });
       await env.ELITE.put('tok:' + yo.id, yo.token, { metadata: { nick: yo.nombre } });
       return json(req, { semana, nick: yo.nombre, ...(await guardarPuzzles(env, semana, yo.id, yo.nombre, d)) });
+    }
+
+    if (path === '/avisos' && req.method === 'GET') {
+      if (!admin) return json(req, { error: 'solo el entrenador' }, 403);
+      const { lista, actualizado } = await avisosPendientes(env, semana);
+      const log = JSON.parse((await env.ELITE.get(`avisolog:${semana}`)) || 'null');
+      return json(req, { semana, activo: !!env.LICHESS_TOKEN, actualizado, lista, ultimoEnvio: log });
+    }
+
+    if (path === '/avisos/enviar' && req.method === 'POST') {
+      if (!admin) return json(req, { error: 'solo el entrenador' }, 403);
+      return json(req, await enviarAvisos(env, semana));
     }
 
     if (path === '/elite/link' && (req.method === 'POST' || req.method === 'DELETE')) {
