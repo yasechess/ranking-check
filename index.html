@@ -417,7 +417,7 @@ function detalle(f,rs,corto){
   const aviso=f.faltan?`<div class="warn" style="margin-top:6px">Cuenta nueva: le faltan ${esc(f.faltan)} partidas de blitz o rápidas para que sus partidas sumen puntos.</div>`:'';
   const sube=f.subeRating!=null?`<div style="margin-top:6px">Rating esta semana: <b>${f.subeRating>0?'+':''}${esc(f.subeRating)}</b>${f.ptsRating?` → +${esc(f.ptsRating)}`:''}</div>`:'';
   const elo=f.elo?Object.keys(f.elo).map(k=>`<span class="chip">${esc(RIT[k]||k)} ${esc(f.elo[k])}</span>`).join(''):'';
-  const pj=`<div><h4>Partidas y puzzles</h4><div>${p.total?`${p.g} ganadas, ${p.t} tablas, ${p.p} perdidas`:'Sin partidas rated'}</div><div>${rit}</div>${sube}${aviso}<div style="margin-top:6px">Puzzles: ${fmt(pz.ok)} bien, ${fmt(pz.fallos)} mal${pz.ok||pz.fallos?` · acierto ${acierto(pz.ok||0,pz.fallos||0)}% (meta 75%)`:''}</div>${elo?`<div style="margin-top:6px">${elo}</div>`:''}</div>`;
+  const pj=`<div><h4>Partidas y puzzles</h4><div>${p.total?`${p.g} ganadas, ${p.t} tablas, ${p.p} perdidas`:'Sin partidas rated'}</div><div>${rit}</div>${sube}${aviso}<div style="margin-top:6px">Puzzles: ${fmt(pz.ok)} bien, ${fmt(pz.fallos)} mal${pz.ok||pz.fallos?` · acierto ${acierto(pz.ok||0,pz.fallos||0)}% (meta 75%)`:''}${pz.pond!=null?` · <b>${fmt(pz.pond)}</b> por dificultad`:''}</div>${elo?`<div style="margin-top:6px">${elo}</div>`:''}</div>`;
   const trn=`<div><h4>Torneos del equipo</h4><ul>${tor}</ul><h4 style="margin-top:10px">Otros torneos de Lichess</h4><ul>${tl}</ul></div>`;
   if(corto)return `<div class="detg">${pj}${trn}</div>`;
   return `<div class="detg">
@@ -507,13 +507,13 @@ function renderMe(){
   const fs=todos(S.sem[NOW]);const f=fs.find(x=>isMe(x.nick));
   const {weeks,arr}=(()=>{const s=S.sel;S.sel=NOW;const t=temporada();S.sel=s;return t})();
   const t=arr.find(o=>isMe(o.nick));
-  if(!f&&!t&&(S.cfg.excluidos||[]).some(n=>String(n).toLowerCase()===S.yo.toLowerCase())){box.innerHTML=`<div class="note"><b>${esc(S.yo)}</b> está fuera del ranking porque es cuenta de entrenador.</div>`;return}
+  if(!f&&!t&&(S.cfg.excluidos||[]).some(n=>String(n).toLowerCase()===S.yo.toLowerCase())){box.innerHTML=`<div id="meHoy"></div><div id="mePz"></div><div class="note"><b>${esc(S.yo)}</b> está fuera del ranking porque es cuenta de entrenador.</div>`;return}
   if(!f&&!t){box.innerHTML=`<div class="note">No encontramos a <b>${esc(S.yo)}</b> en el ranking. Únete al equipo de Check! en Lichess${S.cfg.equipo?` (<a href="https://lichess.org/team/${encodeURIComponent(S.cfg.equipo)}" target="_blank" rel="noopener">lichess.org/team/${esc(S.cfg.equipo)}</a>)`:''} y aparecerás en la siguiente actualización.</div>`;return}
   if(f&&f.estado!=='ok'){box.innerHTML=`<div class="note warn">No encontramos la cuenta ${esc(f.nick)} en Lichess. Revisa que el nick esté bien escrito.</div>`;return}
   const rs=retosSemana(NOW),last=weeks.slice(-10),mx=Math.max(1,...last.map(w=>t?.hist[w]||0));
   const top=f&&rs.length?(elite(f)?`<div class="note" style="margin-bottom:16px;border-color:var(--gold)"><b>¡Reto semanal completado!</b> Estás en la lista de la clase Elite de este domingo.</div>`:`<div class="note" style="margin-bottom:16px">Llevas el <b>${esc(f.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado por la noche para entrar en la clase Elite del domingo.</div>`):'';
   const nueva=f&&f.faltan?`<div class="note warn" style="margin-bottom:16px">Tu cuenta tiene menos de ${P().minPartidas} partidas de blitz y rápidas: te faltan ${esc(f.faltan)}. ¡Juega más para que tus partidas empiecen a sumar puntos!</div>`:'';
-  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div>${top}${nueva}<div class="grid">
+  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div><div id="mePz"></div>${top}${nueva}<div class="grid">
    <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
    <div class="card"><span class="tag">${esc(S.cfg.temporadaNombre||'Temporada')}</span><div class="big">${t?fmt(t.pts):0} pts</div><div>${t?`Puesto <b>${t.pos}</b> · racha de ${t.racha} semana${t.racha===1?'':'s'}`:'–'}</div></div>
    <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos',f.ptsRetos],['Puzzles',f.ptsPuzzles],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
@@ -530,7 +530,7 @@ function renderRules(){
   const p=P();
   const R=[['Lo primero: el reto semanal',`La clasificación se ordena primero por el <b>% del reto semanal</b> (los problemas de Lichess cuentan todos, sin importar su rating). Quien lo completa al 100% antes del sábado por la noche entra en la <b>clase Elite</b> del domingo. Con el mismo %, decide la actividad: los puntos.`],
    ['Retos semanales',`Cada reto da sus puntos según tu % de avance (si vale 100 y llegas al 60%, ganas 60). Completarlo al 100% suma un bono de <b>${p.bonoReto}</b>.`],
-   ['Puzzles',`<b>${p.puzzle}</b> puntos por puzzle resuelto en Lichess, hasta ${p.topePuzzles} puzzles a la semana (${p.puzzle*p.topePuzzles} pts).`],
+   ['Puzzles',`<b>${p.puzzle}</b> puntos por puzzle bien resuelto en Lichess, hasta ${p.topePuzzles} a la semana (${p.puzzle*p.topePuzzles} pts). Si entras con tu cuenta de Lichess en Mi progreso, cada puzzle vale según su dificultad: más fácil (−600) ×0.5, fácil (−300) ×0.75, normal ×1, difícil (+300) ×1.5, más difícil (+600) ×2. Meta de acierto: 75% o más.`],
    ['Partidas rated',`Victoria <b>${p.victoria}</b>, tablas <b>${p.tablas}</b>, derrota <b>${p.derrota}</b>. Jugar siempre suma. Cuentan tus primeras ${p.topePartidas} partidas de la semana. Tu cuenta necesita al menos <b>${p.minPartidas}</b> partidas de blitz y rápidas en total para que las partidas sumen.`],
    ['Subir rating',`Si esta semana subes <b>${p.umbralRating}</b> puntos o más de rating (sumando blitz, rápidas y clásicas), ganas <b>${p.bonoRating}</b> puntos.`],
    ['Torneos de Lichess',`Los buenos resultados en cualquier torneo de Lichess suman: 1º <b>${p.torneoLichessPodio[0]}</b>, 2º <b>${p.torneoLichessPodio[1]}</b>, 3º <b>${p.torneoLichessPodio[2]}</b>; top ${p.torneoLichessPct.map(x=>x[0]+'% '+x[1]).join(', top ')}. Hasta ${p.topeTorneosLichess} a la semana.`],
@@ -594,7 +594,7 @@ async function liLogin(){
   const v=b64u(crypto.getRandomValues(new Uint8Array(48))),st=b64u(crypto.getRandomValues(new Uint8Array(16)));
   const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
   sessionStorage.setItem('pkce',JSON.stringify({v,st,h:location.hash||'#elite'}));
-  location.href='https://lichess.org/oauth?'+new URLSearchParams({response_type:'code',client_id:LI_CLIENT,redirect_uri:redirUri(),code_challenge_method:'S256',code_challenge:ch,scope:'',state:st});
+  location.href='https://lichess.org/oauth?'+new URLSearchParams({response_type:'code',client_id:LI_CLIENT,redirect_uri:redirUri(),code_challenge_method:'S256',code_challenge:ch,scope:'puzzle:read',state:st});
 }
 async function liVuelta(){
   const q=new URLSearchParams(location.search);if(!q.get('code')&&!q.get('error'))return;
@@ -641,7 +641,30 @@ function pintarAcceso(){
   el.innerHTML=caja('','🔒','Todavía no tienes acceso',`Llevas el <b>${esc(r.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado por la noche para desbloquear el link de la clase Elite. La lista se actualiza cada noche.`,`<a class="btn" href="#retos">Ver el reto</a>`);
 }
 
-Object.assign(window,{liLogin,liSalir,cargarElite,guardarLink,borrarLink,cargarHoy});
+// ---- puzzles por dificultad (necesita Entrar con Lichess con permiso de puzzles)
+const PZ={res:null,cargando:false,err:'',t:0};
+const NIV=[['m600','Más fácil (−600)','×0.5'],['m300','Fácil (−300)','×0.75'],['n','Normal','×1'],['p300','Difícil (+300)','×1.5'],['p600','Más difícil (+600)','×2']];
+async function cargarPz(force){
+  if(!ELITE_API||!tok()||PZ.cargando)return;if(!force&&PZ.res&&Date.now()-PZ.t<120000)return;
+  PZ.cargando=true;PZ.err='';pintarPz();
+  try{PZ.res=await eliteApi('GET','/puzzles/yo');PZ.t=Date.now()}catch(e){PZ.err='No pudimos leer tus puzzles ahora mismo.'}
+  PZ.cargando=false;pintarPz();
+}
+function pintarPz(){
+  const el=$('#mePz');if(!el||!ELITE_API)return;
+  const caja=(t,b,x='')=>`<div class="card" style="margin-bottom:18px"><h3>${t}</h3>${b}${x}</div>`;
+  if(!tok()){el.innerHTML=caja('Los puzzles difíciles valen más','<p class="mute" style="margin:0">Entra con tu cuenta de Lichess y cada puzzle bien resuelto vale según su dificultad: hasta el doble en el nivel más difícil, y la mitad en el más fácil.</p>','<div><button class="gold" onclick="liLogin()">Entrar con Lichess</button></div>');return}
+  const r=PZ.res;
+  if(!r){el.innerHTML=caja('Puzzles por dificultad',`<p class="mute" style="margin:0">${PZ.err?esc(PZ.err):'Leyendo tus puzzles de esta semana…'}</p>`);return}
+  if(r.sinPermiso){el.innerHTML=caja('Activa los puzzles por dificultad','<p class="mute" style="margin:0">Vuelve a entrar con Lichess y acepta el permiso para leer tus puzzles. Así los difíciles te dan más puntos.</p>','<div><button class="gold" onclick="liLogin()">Activar con Lichess</button></div>');return}
+  const n=r.niveles||{},mx=Math.max(1,...NIV.map(([k])=>n[k]||0)),ac=acierto(r.ok,r.mal);
+  el.innerHTML=caja(`Puzzles por dificultad esta semana <small class="mute" style="font-weight:600;font-size:13px">· ${esc(r.nick)}</small>`,
+   `<div style="display:flex;gap:22px;flex-wrap:wrap"><div><div class="big num">${fmt(r.pond)}</div><span class="small mute">puzzles ponderados (cuentan para tus puntos)</span></div><div><div class="big num">${r.ok}<span class="mute" style="font-size:.6em"> / ${r.ok+r.mal}</span></div><span class="small mute">bien${ac!=null?` · ${ac}% de acierto`:''}</span></div></div>
+   ${NIV.map(([k,l,x])=>`<div class="pct"><span style="width:12em;white-space:nowrap">${l} <span class="mute small">${x}</span></span><div class="bar"><i style="width:${Math.round(100*(n[k]||0)/mx)}%"></i></div><b class="num" style="width:2.5em">${n[k]||0}</b></div>`).join('')}
+   <p class="small mute" style="margin:0">La dificultad se calcula con el rating de cada puzzle frente a tu rating de puzzles. Solo suman los puzzles bien resueltos. Tus puntos del ranking se actualizan cada noche.</p>`);
+}
+
+Object.assign(window,{cargarPz,liLogin,liSalir,cargarElite,guardarLink,borrarLink,cargarHoy});
 
 function renderElite(){
   pintarAcceso();cargarElite();
@@ -663,6 +686,7 @@ function render(){
   if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='entrenador')renderCoach();
   $('#ft').textContent=S.cfg.temporadaNombre||'';
   pintarHoy();if(S.yo&&(S.view==='ranking'||S.view==='progreso'))cargarHoy();
+  if(S.view==='progreso'){pintarPz();cargarPz()}
 }
 
 // ---- eventos
