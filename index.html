@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranking Check!</title>
+<meta name="description" content="Ranking semanal de los alumnos de Check! Academy en Lichess: reto semanal de puzzles, partidas y torneos.">
+<meta property="og:title" content="Ranking Check!"><meta property="og:description" content="El ranking semanal de Check! Academy en Lichess."><meta name="x-claude-search" content="Ranking semanal de los alumnos de Check! Academy conectado a Lichess: suma retos semanales, puzzles resueltos, partidas y torneos del equipo. Podio dorado, tabla de posiciones, retos con barra de progreso, progreso personal y panel del entrenador para crear retos. Estilo verde paño de mesa y dorado, parecido a una tabla de liga o leaderboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: entrenador de club con energía de torneo: directo, competitivo, motivador.
+   IDEA: el tablón de clasificación de un club de ajedrez, con podio y planilla de retos.
+   PICTURE: el podio de la semana sobre paño verde, con los tres primeros en dorado, plata y bronce.
+   COLOUR/TYPE: verde paño #0b2a1f, dorado Check! #f5b700, marfil; Inter 900 en títulos y cifras.
+   LAYOUT: banda verde con título y podio; debajo la tabla. En móvil: título, podio, controles, tabla. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e8,#081a13);--card:light-dark(#fff,#0f2a1f);--ink:light-dark(#10231b,#f1ede2);--mute:light-dark(#5b6b63,#a9b8b0);--line:light-dark(#e2dccd,#1f4636);--soft:light-dark(#efe9da,#123326);--green:#0b2a1f;--felt:#0f3527;--gold:#f5b700;--silver:#c9d1d6;--bronze:#d08a4c;--ok:#1f9d55;--bad:#d64545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:900;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:28px}h3{font-size:19px}
+a{color:inherit}
+button,select,input,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:800;background:var(--soft);color:var(--ink)}
+button.gold{background:var(--gold);color:#1a1300}
+button.ghost{background:transparent;border:1.5px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;width:100%}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+.mute{color:var(--mute)}.small{font-size:14px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+/* top */
+header.top{background:var(--green);color:#f1ede2;padding:10px max(5vw,16px);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:900;font-size:22px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;text-decoration:none}
+.logo b{color:var(--gold)}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.tabs a{color:#cfe0d6;text-decoration:none;font-weight:800;padding:10px 12px;border-radius:10px;font-size:15px}
+nav.tabs a[aria-current=page]{background:rgba(245,183,0,.15);color:var(--gold)}
+/* hero */
+.hero{background:radial-gradient(120% 90% at 70% 0%,#1a4a37 0%,var(--felt) 45%,var(--green) 100%);color:#f1ede2}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:end}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero .sub{color:#bcd0c5;margin:10px 0 18px}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero button{background:rgba(255,255,255,.08);color:#f1ede2}
+.hero button.on{background:var(--gold);color:#1a1300}
+.wk{font-weight:800;min-width:9.5em;text-align:center;white-space:nowrap}
+.seg{display:flex;gap:4px;align-items:center;background:rgba(0,0,0,.18);border-radius:14px;padding:4px}
+.seg button{min-width:44px}
+.step .who.long{font-size:14px;word-break:break-all}
+.zero{margin-top:14px}.zero summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.kpi{background:rgba(255,255,255,.06);border-radius:14px;padding:12px}
+.kpi b{display:block;font-size:clamp(22px,3vw,30px);font-weight:900;color:var(--gold);line-height:1.1}
+.kpi span{font-size:13px;color:#bcd0c5}
+/* podium */
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:10px;min-height:300px}
+.step{display:flex;flex-direction:column;align-items:center;text-align:center}
+.step .who{font-weight:900;font-size:clamp(15px,1.8vw,20px);overflow-wrap:anywhere;line-height:1.15;margin:8px 0 2px}
+.step .pts{color:#bcd0c5;font-size:14px;margin-bottom:8px}
+.block{width:100%;border-radius:14px 14px 4px 4px;display:flex;align-items:flex-start;justify-content:center;padding-top:12px;font-weight:900;font-size:40px;color:rgba(0,0,0,.55);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -18px 30px rgba(0,0,0,.18),0 18px 30px rgba(0,0,0,.35)}
+.p1 .block{height:170px;background:linear-gradient(#ffd54a,var(--gold) 40%,#c99400)}
+.p2 .block{height:125px;background:linear-gradient(#eef2f4,var(--silver) 45%,#97a3aa)}
+.p3 .block{height:95px;background:linear-gradient(#f0b47e,var(--bronze) 45%,#9c5f2d)}
+.piece{width:58px;height:58px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
+.p1 .piece{width:74px;height:74px}
+.empty-pod{grid-column:1/-1;align-self:center;text-align:center;color:#bcd0c5;border:2px dashed rgba(255,255,255,.18);border-radius:16px;padding:32px}
+/* table */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tools input{max-width:280px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:16px;overflow:hidden}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:800;background:var(--soft)}
+tbody tr.row{cursor:pointer}
+tbody tr.row:hover{background:var(--soft)}
+tr.me{box-shadow:inset 4px 0 0 var(--gold);background:light-dark(#fff8df,#1d3a22)}
+.pos{font-weight:900;width:3.2em}
+.nick{font-weight:800;overflow-wrap:anywhere}
+.nk{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.step .nk{color:#bcd0c5}
+.elite{display:inline-block;background:var(--gold);color:#1a1300;border-radius:999px;font-size:11px;font-weight:900;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.ttl{background:var(--gold);color:#1a1300;border-radius:5px;font-size:11px;padding:1px 5px;margin-right:6px;font-weight:900}
+.mv{font-size:12px;font-weight:800;margin-left:6px}.up{color:var(--ok)}.dn{color:var(--bad)}
+.ptsc{font-weight:900;font-size:18px}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.pct{display:flex;gap:8px;align-items:center}.pct .bar{flex:1}
+tr.det td{background:var(--soft);padding:16px}
+.detg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.detg h4{margin:0 0 6px;font-size:14px}
+.detg ul{margin:0;padding-left:18px}
+.chip{display:inline-block;background:var(--soft);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin:2px 4px 2px 0}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card .big{font-size:34px;font-weight:900;line-height:1}
+.tag{font-size:13px;font-weight:800;color:var(--mute)}
+.note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.checks{display:flex;gap:6px;flex-wrap:wrap}
+.checks label{display:flex;gap:6px;align-items:center;background:var(--soft);border-radius:10px;padding:0 12px;min-height:44px;font-weight:700;cursor:pointer}
+.checks input{width:auto;min-height:0}
+.hbars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}
+.hbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;color:var(--mute)}
+.hbars i{display:block;width:100%;max-width:46px;background:var(--gold);border-radius:6px 6px 2px 2px;min-height:2px}
+.flash{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--green);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.view{display:none}.view.on{display:block}
+.warn{color:var(--bad);font-weight:700}
+footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:center}
+@media(max-width:860px){.hero .wrap,.split{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){nav.tabs{margin-left:0;width:100%}nav.tabs a{padding:8px 9px;font-size:14px}.podium{min-height:240px}.p1 .block{height:120px}.p2 .block{height:90px}.p3 .block{height:70px}.block{font-size:28px}.hide-s{display:none}td .pct .bar{display:none}.row2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:9px 8px}}
+@media(prefers-reduced-motion:no-preference){.block{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}.p2 .block{animation-delay:.1s}.p3 .block{animation-delay:.2s}@keyframes rise{from{transform:scaleY(.2);transform-origin:bottom;opacity:.2}}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="king" viewBox="0 0 64 64"><path d="M30 4h4v6h6v4h-6v6h-4v-6h-6v-4h6z" fill="currentColor"/><path d="M32 20c-7 0-12 5-12 11 0 4 2 7 4 9l-6 12h28l-6-12c2-2 4-5 4-9 0-6-5-11-12-11z" fill="currentColor"/><rect x="14" y="52" width="36" height="8" rx="3" fill="currentColor"/></symbol>
+  <symbol id="queen" viewBox="0 0 64 64"><circle cx="10" cy="16" r="4" fill="currentColor"/><circle cx="22" cy="10" r="4" fill="currentColor"/><circle cx="32" cy="8" r="4" fill="currentColor"/><circle cx="42" cy="10" r="4" fill="currentColor"/><circle cx="54" cy="16" r="4" fill="currentColor"/><path d="M10 20l6 26h32l6-26-11 13-5-19-6 17-6-17-5 19z" fill="currentColor"/><rect x="14" y="48" width="36" height="5" rx="2" fill="currentColor"/><rect x="11" y="54" width="42" height="6" rx="3" fill="currentColor"/></symbol>
+  <symbol id="rook" viewBox="0 0 64 64"><path d="M14 8h8v6h6V8h8v6h6V8h8v14l-6 5v17l5 6H15l5-6V27l-6-5z" fill="currentColor"/><rect x="11" y="52" width="42" height="8" rx="3" fill="currentColor"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="logo" href="#ranking"><svg width="26" height="26" style="color:var(--gold)"><use href="#king"/></svg><span>Ranking <b>Check!</b></span></a>
+  <nav class="tabs" id="tabs">
+    <a href="#ranking">Ranking</a><a href="#retos">Retos</a><a href="#progreso">Mi progreso</a><a href="#reglas">Cómo se puntúa</a><a href="#entrenador" id="tabCoach" hidden></a>
+  </nav>
+</header>
+
+<main>
+<!-- RANKING -->
+<section class="view" id="v-ranking">
+  <div class="hero band"><div class="wrap">
+    <div>
+      <h1 id="hTitle">Ranking de la semana</h1>
+      <p class="sub" id="hSub">Retos, puzzles, partidas y torneos del equipo en Lichess.</p>
+      <div class="ctrl">
+        <div class="seg"><button id="mSem" class="on" aria-pressed="true">Semana</button><button id="mTemp" aria-pressed="false">Temporada</button></div>
+        <div class="seg"><button id="wPrev" aria-label="Semana anterior">‹</button><span class="wk" id="wLbl">…</span><button id="wNext" aria-label="Semana siguiente">›</button></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="podium" id="podium"><div class="empty-pod">Cargando el ranking…</div></div>
+  </div></div>
+  <div class="band"><div class="wrap">
+    <div class="tools">
+      <h2 id="tblTitle">Clasificación</h2>
+      <input id="q" type="search" placeholder="Buscar alumno" aria-label="Buscar alumno">
+    </div>
+    <div id="tbl"></div>
+    <p class="small mute" id="upd"></p>
+  </div></div>
+</section>
+
+<!-- RETOS -->
+<section class="view" id="v-retos">
+  <div class="band"><div class="wrap">
+    <h2 id="rTitle">Retos de la semana</h2>
+    <p class="mute" id="rSub"></p>
+    <div class="grid" id="rGrid"></div>
+  </div></div>
+</section>
+
+<!-- PROGRESO -->
+<section class="view" id="v-progreso">
+  <div class="band"><div class="wrap">
+    <h2>Mi progreso</h2>
+    <form id="meForm" class="ctrl" style="margin:14px 0 22px;max-width:560px">
+      <input id="meNick" placeholder="Tu nick de Lichess" autocomplete="off" aria-label="Tu nick de Lichess" style="flex:1">
+      <button class="gold" type="submit">Ver</button>
+    </form>
+    <div id="meBox"></div>
+  </div></div>
+</section>
+
+<!-- REGLAS -->
+<section class="view" id="v-reglas">
+  <div class="band"><div class="wrap">
+    <h2>Cómo se puntúa</h2>
+    <p class="mute" style="max-width:68ch">Cada semana va de lunes a domingo (hora UTC). La app lee tu cuenta de Lichess sola: no tienes que reportar nada. Solo cuentan partidas <b>rated</b> de ajedrez estándar (bala, blitz, rápidas, clásicas y por correspondencia).</p>
+    <div class="grid" id="rules" style="margin-top:18px"></div>
+    <div class="note" style="margin-top:20px">
+      <h3>Cómo entrar en el ranking</h3>
+      <p style="margin:.5em 0 0">Únete al equipo de Check! en Lichess<span id="teamLink"></span>. Todos los miembros del equipo aparecen automáticamente en la siguiente actualización. Si ya estás en el equipo y no sales, avisa a tu entrenador.</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- ENTRENADOR -->
+<section class="view" id="v-entrenador">
+  <div class="band"><div class="wrap">
+    <h2>Panel del entrenador</h2>
+    <p class="mute" id="cSub">Crea los retos, configura el equipo y mira quién se está enfriando.</p>
+    <div class="split" style="margin-top:18px">
+      <div class="card">
+        <h3>Nuevo reto</h3>
+        <div class="checks" id="tpl"></div>
+        <form id="rForm" class="form">
+          <div class="row2">
+            <label>Semana<select id="fSem"></select></label>
+            <label>Tipo<select id="fTipo">
+              <option value="partidas">Jugar partidas</option><option value="victorias">Ganar partidas</option>
+              <option value="puzzles">Resolver puzzles</option><option value="torneos">Jugar torneos del equipo</option>
+              <option value="rating">Subir rating</option></select></label>
+          </div>
+          <div class="row2">
+            <label>Meta<input id="fMeta" type="number" min="1" value="10" inputmode="numeric"></label>
+            <label>Puntos al completarlo<input id="fPts" type="number" min="10" step="10" value="100" inputmode="numeric"></label>
+          </div>
+          <div id="fFilt" class="form">
+            <div><span class="small" style="font-weight:700">Ritmos (vacío = todos)</span>
+              <div class="checks" id="fRit"></div></div>
+            <div class="row2">
+              <label>Apertura (opcional)<select id="fAp"></select></label>
+              <label>Color<select id="fCol"><option value="">Cualquiera</option><option value="white">Blancas</option><option value="black">Negras</option></select></label>
+            </div>
+          </div>
+          <label>Título<input id="fTit" maxlength="70"></label>
+          <label>Nota para los alumnos (opcional)<input id="fNota" maxlength="160" placeholder="Ej.: practica lo que vimos en clase"></label>
+          <button class="gold" type="submit">Publicar reto</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Retos publicados</h3>
+        <div id="cRetos"></div>
+      </div>
+    </div>
+    <div class="split" style="margin-top:20px">
+      <div class="card">
+        <h3>Configuración</h3>
+        <form id="cfgForm" class="form">
+          <label>Equipo de Lichess (lo que va después de lichess.org/team/)<input id="cEq" placeholder="ej. check-academy" autocomplete="off"></label>
+          <div class="row2">
+            <label>Nombre de la temporada<input id="cTn" placeholder="Temporada de invierno"></label>
+            <label>Empieza la semana<select id="cTi"></select></label>
+          </div>
+          <label>Nombres reales (uno por línea: Nombre Apellido, nick)<textarea id="cNom" placeholder="María López, mlopez_chess"></textarea></label>
+          <label>Añadir alumnos a mano (nicks, uno por línea)<textarea id="cEx"></textarea></label>
+          <label>Excluir del ranking (nicks, uno por línea)<textarea id="cExc" placeholder="Por ejemplo, entrenadores o cuentas de prueba"></textarea></label>
+          <button class="gold" type="submit">Guardar configuración</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Resumen para Skool</h3>
+        <textarea id="skool" readonly style="min-height:240px"></textarea>
+        <button id="copySk" class="gold">Copiar resumen</button>
+        <p class="small mute" style="margin:0">El ranking se actualiza solo cada noche y cierra la semana el lunes. Si quieres una actualización ahora, pídesela a Claude en tu proyecto.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3>Alumnos</h3>
+      <p class="small mute" style="margin:0" id="alSub"></p>
+      <div id="cAl"></div>
+    </div>
+  </div></div>
+</section>
+</main>
+<footer>Check! Academy · Datos públicos de Lichess · <span id="ft"></span></footer>
+<div id="flash" class="flash" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('es');
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const RIT={bullet:'Bala',blitz:'Blitz',rapid:'Rápidas',classical:'Clásicas',correspondence:'Correspondencia'};
+const AP=[['','Cualquiera'],['sicilian','Siciliana'],['french','Francesa'],['caro-kann','Caro-Kann'],['ruy lopez','Española'],['italian','Italiana'],["queen's gambit",'Gambito de Dama'],["king's indian",'India de Rey'],['london','Sistema Londres'],['scandinavian','Escandinava'],['english','Inglesa'],['slav','Eslava'],['nimzo-indian','Nimzoindia'],['dutch','Holandesa'],['pirc','Pirc'],['king\'s gambit','Gambito de Rey'],['catalan','Catalana'],['grunfeld','Grünfeld']];
+const apName=k=>(AP.find(a=>a[0]===k)||[k,k])[1];
+const DEF={victoria:5,tablas:3,derrota:1,topePartidas:40,puzzle:2,topePuzzles:75,torneoParticipar:15,topeArena:60,puntoSuizo:8,podio:[25,15,10],bonoReto:20,minPartidas:50,umbralRating:20,bonoRating:30,torneoLichessPodio:[50,40,30],torneoLichessPct:[[10,25],[25,15],[50,8]],topeTorneosLichess:100};
+
+// ---- semanas ISO (UTC)
+const wkId=d=>{const t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear();const w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+String(w).padStart(2,'0')};
+const wkStart=id=>{const [y,w]=id.split('-W').map(Number);const j4=new Date(Date.UTC(y,0,4));const d=j4.getUTCDay()||7;return new Date(Date.UTC(y,0,4-d+1+(w-1)*7))};
+const wkShift=(id,n)=>wkId(new Date(wkStart(id).getTime()+n*7*864e5+3*864e5));
+const wkNum=id=>Number(id.split('-W')[1]);
+const wkRange=id=>{const a=wkStart(id),b=new Date(a.getTime()+6*864e5);return a.getUTCMonth()===b.getUTCMonth()?`${a.getUTCDate()}–${b.getUTCDate()} ${MES[b.getUTCMonth()]}`:`${a.getUTCDate()} ${MES[a.getUTCMonth()]} – ${b.getUTCDate()} ${MES[b.getUTCMonth()]}`};
+const NOW=wkId(new Date());
+
+const S={cfg:{},retos:[],res:{},sem:{},sel:NOW,modo:'semana',q:'',open:null,yo:'',canEdit:false,db:null,ready:false,slow:false};
+try{S.yo=localStorage.getItem('checkNick')||''}catch(e){}
+const P=()=>Object.assign({},DEF,S.cfg.pesos||{});
+
+function flash(t){const f=$('#flash');f.textContent=t;f.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>f.hidden=true,2600)}
+
+// ---- descripción de retos
+function retoTxt(r){
+  const n=r.meta, rit=(r.ritmos||[]).map(x=>RIT[x]||x), ritS=rit.length?' de '+rit.join(' o ').toLowerCase():'';
+  const ap=r.apertura?' con la '+apName(r.apertura):'', col=r.color==='white'?' con blancas':r.color==='black'?' con negras':'';
+  switch(r.tipo){
+    case 'partidas':return `Juega ${n} partidas${ritS}${ap}${col}`;
+    case 'victorias':return `Gana ${n} partidas${ritS}${ap}${col}`;
+    case 'puzzles':return `Resuelve ${n} puzzles`;
+    case 'torneos':return n>1?`Juega ${n} torneos del equipo Check!`:'Juega un torneo del equipo Check!';
+    case 'rating':return `Sube ${n} puntos de rating${ritS}`;
+  } return 'Reto';
+}
+const retoLink=r=>r.tipo==='puzzles'?'https://lichess.org/training':r.tipo==='torneos'&&S.cfg.equipo?'https://lichess.org/team/'+encodeURIComponent(S.cfg.equipo):'https://lichess.org';
+const retoIcon=r=>({partidas:'Jugar',victorias:'Ganar',puzzles:'Puzzles',torneos:'Torneo',rating:'Rating'}[r.tipo]||'Reto');
+
+// ---- datos derivados
+const semDoc=()=>S.sem[S.sel];
+const resOf=id=>S.res[id];
+function filasSemana(){const d=semDoc();return d&&Array.isArray(d.filas)?d.filas.filter(f=>f.estado==='ok'):[]}
+const cerosDe=d=>d&&Array.isArray(d.ceros)?d.ceros.map(n=>({nick:String(n),pts:0,estado:'ok',cero:true})):[];
+const todos=d=>d&&Array.isArray(d.filas)?d.filas.concat(cerosDe(d)):[];
+function prevPos(){const p=resOf(wkShift(S.sel,-1));const m={};if(p&&p.filas){let pos=0;p.filas.forEach((f,i)=>{if(i===0||f[1]!==p.filas[i-1][1])pos=i+1;m[String(f[0]).toLowerCase()]=pos})}return m}
+function temporada(){
+  const ini=S.cfg.temporadaInicio||'0000-W00';
+  const weeks=Object.keys(S.res).filter(w=>w>=ini&&w<=S.sel).sort();
+  const m={};
+  weeks.forEach(w=>{(S.res[w].filas||[]).forEach(f=>{const k=String(f[0]).toLowerCase();const o=m[k]||(m[k]={nick:f[0],pts:0,act:0,mejor:0,retosOk:0,partidas:0,puzzles:0,torneos:0,hist:{}});o.nick=f[0];o.pts+=f[1]||0;if(f[1]>0)o.act++;o.mejor=Math.max(o.mejor,f[1]||0);o.retosOk+=f[3]||0;o.partidas+=f[4]||0;o.puzzles+=f[5]||0;o.torneos+=f[6]||0;o.hist[w]=f[1]||0})});
+  const arr=Object.values(m);
+  arr.forEach(o=>{let r=0;for(let i=weeks.length-1;i>=0;i--){if((o.hist[weeks[i]]||0)>0)r++;else if(weeks[i]!==NOW)break}o.racha=r});
+  arr.sort((a,b)=>b.pts-a.pts||a.nick.localeCompare(b.nick));
+  let pos=0;arr.forEach((o,i)=>{if(i===0||o.pts!==arr[i-1].pts)pos=i+1;o.pos=pos});
+  return {weeks,arr};
+}
+const retosSemana=id=>S.retos.filter(r=>r.semana===id).sort((a,b)=>(a.creado||0)-(b.creado||0));
+const isMe=n=>S.yo&&String(n).toLowerCase()===S.yo.toLowerCase();
+const nombre=n=>{const m=S.cfg.nombres;return m&&typeof m==='object'?String(m[String(n).toLowerCase()]||''):''};
+const quien=(f,cls)=>{const nm=nombre(f.nick);return nm?`${esc(nm)}<span class="${cls||'nk'}">${esc(f.nick)}</span>`:esc(f.nick)};
+const busca=(n,q)=>!q||String(n).toLowerCase().includes(q)||nombre(n).toLowerCase().includes(q);
+const elite=f=>f&&f.cumplimiento===100;
+
+// ---- render ranking
+function podium(list){
+  const el=$('#podium');
+  if(!list.length){el.innerHTML=`<div class="empty-pod">${S.ready?(semDoc()===undefined&&!S.slow?'Cargando…':'Todavía no hay resultados para esta semana. El ranking se llena con la primera actualización.'):S.slow?'No se pudo conectar con los datos todavía.':'Cargando el ranking…'}</div>`;return}
+  const pcs=['king','queen','rook'],cls=['p1','p2','p3'],col=['var(--gold)','var(--silver)','var(--bronze)'];
+  const order=[1,0,2];
+  el.innerHTML=order.map(i=>{const f=list[i];if(!f)return '<div></div>';return `<div class="step ${cls[i]}"><svg class="piece" style="color:${col[i]}"><use href="#${pcs[i]}"/></svg><div class="who${(nombre(f.nick)||f.nick).length>13?' long':''}">${f.title?`<span class="ttl">${esc(f.title)}</span>`:''}${quien(f)}</div><div class="pts">${fmt(f.pts)} pts</div><div class="block">${f.pos}</div></div>`}).join('');
+}
+function kpis(items){$('#kpis').innerHTML=items.map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}
+
+function renderRanking(){
+  const sem=S.modo==='semana';
+  $('#mSem').classList.toggle('on',sem);$('#mTemp').classList.toggle('on',!sem);
+  $('#mSem').setAttribute('aria-pressed',sem);$('#mTemp').setAttribute('aria-pressed',!sem);
+  $('#wLbl').textContent=`Semana ${wkNum(S.sel)} · ${wkRange(S.sel)}`;
+  $('#wNext').disabled=S.sel>=NOW;
+  const q=S.q.trim().toLowerCase();
+  if(sem){
+    const d=semDoc(),fs=filasSemana();
+    $('#hTitle').textContent=S.sel===NOW?'Ranking de la semana':'Ranking · semana '+wkNum(S.sel);
+    $('#hSub').textContent=S.sel===NOW?'En juego ahora. Retos, puzzles, partidas y torneos del equipo en Lichess.':(d&&d.cerrada?'Semana cerrada.':'Resultados de esa semana.');
+    podium(fs.slice(0,3));
+    const act=fs.filter(f=>f.pts>0),rs0=retosSemana(S.sel);
+    const cum=fs.filter(f=>f.cumplimiento!=null&&f.pts>0);
+    kpis([[fmt(act.length),'alumnos activos'],[fmt(fs.reduce((a,f)=>a+(f.partidas?.total||0),0)),'partidas jugadas'],[fmt(fs.reduce((a,f)=>a+(f.puzzles?.ok||0),0)),'puzzles resueltos'],[rs0.length?fmt(fs.filter(elite).length):'–','completaron el reto']]);
+    $('#tblTitle').textContent='Clasificación de la semana';
+    const pp=prevPos(),rs=retosSemana(S.sel);
+    const match=fs.filter(f=>busca(f.nick,q));
+    const rows=match.filter(f=>f.pts>0),zeros=match.filter(f=>!(f.pts>0)).concat(cerosDe(d).filter(f=>busca(f.nick,q)));
+    if(!rows.length&&!zeros.length){$('#tbl').innerHTML=`<div class="note mute">${fs.length?'Ningún alumno coincide con la búsqueda.':'Aún no hay datos de esta semana.'}</div>`}
+    else $('#tbl').innerHTML=(rows.length?`<div class="scroll"><table><thead><tr><th>#</th><th>Alumno</th><th>Reto semanal</th><th class="num">Puntos</th><th class="num hide-s">Puzzles</th><th class="num hide-s">Partidas</th><th class="num hide-s">Torneos</th></tr></thead><tbody>${rows.map(f=>{
+      const k=f.nick.toLowerCase(),before=pp[k];let mv='';
+      if(before&&S.sel!==undefined){const dlt=before-f.pos;if(dlt>0)mv=`<span class="mv up" title="Sube ${dlt}">▲${dlt}</span>`;else if(dlt<0)mv=`<span class="mv dn" title="Baja ${-dlt}">▼${-dlt}</span>`}
+      const p=f.partidas||{},c=f.cumplimiento;
+      return `<tr class="row${isMe(f.nick)?' me':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${S.open===k}"><td class="pos">${f.pos}${mv}</td><td class="nick">${f.title?`<span class="ttl">${esc(f.title)}</span>`:''}${quien(f)}</td><td>${rs.length&&c!=null?`<div class="pct"><div class="bar"><i style="width:${Math.max(0,Math.min(100,c))}%"></i></div><span class="small num" style="font-weight:800">${c}%</span>${c===100?'<span class="elite">Elite</span>':''}</div>`:'<span class="mute small">–</span>'}</td><td class="num ptsc">${fmt(f.pts)}</td><td class="num hide-s">${fmt(f.puzzles?.ok)}</td><td class="num hide-s">${p.total?`${p.g}-${p.t}-${p.p}`:'0'}</td><td class="num hide-s">${(f.torneos||[]).length}</td></tr>${S.open===k?`<tr class="det"><td colspan="7">${detalle(f,rs)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<div class="note mute">Nadie ha sumado puntos todavía esta semana.</div>')+(zeros.length?`<details class="zero"${q?' open':''}><summary>Sin puntos esta semana (${zeros.length})</summary><div>${zeros.map(f=>`<span class="chip"${isMe(f.nick)?' style="background:var(--gold);color:#1a1300"':''}>${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div></details>`:'');
+    $('#upd').textContent=d&&d.actualizado?`Actualizado el ${new Date(d.actualizado).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})}. Toca un alumno para ver el detalle de sus puntos.`:'';
+  } else {
+    const {weeks,arr}=temporada();
+    $('#hTitle').textContent=S.cfg.temporadaNombre||'Ranking de la temporada';
+    $('#hSub').textContent=weeks.length?`Suma de ${weeks.length} semana${weeks.length>1?'s':''}, hasta la semana ${wkNum(S.sel)}.`:'La temporada aún no tiene semanas con resultados.';
+    podium(arr.slice(0,3));
+    kpis([[fmt(arr.filter(o=>o.pts>0).length),'alumnos con puntos'],[fmt(arr.reduce((a,o)=>a+o.partidas,0)),'partidas jugadas'],[fmt(arr.reduce((a,o)=>a+o.puzzles,0)),'puzzles resueltos'],[fmt(arr.reduce((a,o)=>a+o.retosOk,0)),'retos completados']]);
+    $('#tblTitle').textContent='Clasificación de la temporada';
+    const rows=arr.filter(o=>busca(o.nick,q));
+    $('#tbl').innerHTML=rows.length?`<div class="scroll"><table><thead><tr><th>#</th><th>Alumno</th><th class="num">Puntos</th><th class="num">Racha</th><th class="num hide-s">Semanas activas</th><th class="num hide-s">Mejor semana</th><th class="num hide-s">Retos completados</th></tr></thead><tbody>${rows.map(o=>`<tr class="${isMe(o.nick)?'me':''}"><td class="pos">${o.pos}</td><td class="nick">${quien(o)}</td><td class="num ptsc">${fmt(o.pts)}</td><td class="num">${o.racha?o.racha+' sem.':'–'}</td><td class="num hide-s">${o.act}</td><td class="num hide-s">${fmt(o.mejor)}</td><td class="num hide-s">${o.retosOk}</td></tr>`).join('')}</tbody></table></div>`:`<div class="note mute">${arr.length?'Ningún alumno coincide con la búsqueda.':'Sin datos todavía.'}</div>`;
+    $('#upd').textContent='Racha: semanas seguidas con puntos.';
+  }
+}
+function detalle(f,rs,corto){
+  const pz=f.puzzles||{},p=f.partidas||{},pr=f.porRitmo||{},rd=f.ratingDiff||{};
+  const retos=rs.length?rs.map(r=>{const a=(f.retos||{})[r.id]||{v:0,pct:0};return `<li>${esc(r.titulo||retoTxt(r))}: <b>${esc(a.v)}/${esc(r.meta)}</b> (${Math.round(a.pct*100)}%)</li>`}).join(''):'<li class="mute">Sin retos esta semana</li>';
+  const tor=(f.torneos||[]).length?(f.torneos).map(t=>`<li>${esc(t.n)}: puesto ${esc(t.pos)}, ${esc(t.s)} pts${t.podio?` · <b>podio Check! ${esc(t.podio)}º</b>`:''} → +${esc(t.pts)}</li>`).join(''):'<li class="mute">Ningún torneo del equipo</li>';
+  const rit=Object.keys(pr).map(k=>`<span class="chip">${esc(RIT[k]||k)}: ${esc(pr[k])}${rd[k]?` (${rd[k]>0?'+':''}${esc(rd[k])})`:''}</span>`).join('');
+  const tl=(f.torneosLichess||[]).length?f.torneosLichess.map(t=>`<li>${esc(t.n)}: puesto ${esc(t.rank)} (top ${esc(t.pct)}%)${t.pts?` → +${esc(t.pts)}`:''}</li>`).join(''):'<li class="mute">Sin torneos esta semana</li>';
+  const aviso=f.faltan?`<div class="warn" style="margin-top:6px">Cuenta nueva: le faltan ${esc(f.faltan)} partidas de blitz o rápidas para que sus partidas sumen puntos.</div>`:'';
+  const sube=f.subeRating!=null?`<div style="margin-top:6px">Rating esta semana: <b>${f.subeRating>0?'+':''}${esc(f.subeRating)}</b>${f.ptsRating?` → +${esc(f.ptsRating)}`:''}</div>`:'';
+  const elo=f.elo?Object.keys(f.elo).map(k=>`<span class="chip">${esc(RIT[k]||k)} ${esc(f.elo[k])}</span>`).join(''):'';
+  const pj=`<div><h4>Partidas y puzzles</h4><div>${p.total?`${p.g} ganadas, ${p.t} tablas, ${p.p} perdidas`:'Sin partidas rated'}</div><div>${rit}</div>${sube}${aviso}<div style="margin-top:6px">Puzzles: ${fmt(pz.ok)} resueltos, ${fmt(pz.fallos)} fallados</div>${elo?`<div style="margin-top:6px">${elo}</div>`:''}</div>`;
+  const trn=`<div><h4>Torneos del equipo</h4><ul>${tor}</ul><h4 style="margin-top:10px">Otros torneos de Lichess</h4><ul>${tl}</ul></div>`;
+  if(corto)return `<div class="detg">${pj}${trn}</div>`;
+  return `<div class="detg">
+   <div><h4>Puntos</h4><ul><li>Retos: <b>${fmt(f.ptsRetos)}</b></li><li>Puzzles: <b>${fmt(f.ptsPuzzles)}</b></li><li>Partidas: <b>${fmt(f.ptsPartidas)}</b></li><li>Torneos del equipo: <b>${fmt(f.ptsTorneos)}</b></li><li>Torneos de Lichess: <b>${fmt(f.ptsLichess)}</b></li><li>Subir rating: <b>${fmt(f.ptsRating)}</b></li></ul></div>
+   <div><h4>Reto semanal</h4><ul>${retos}</ul></div>
+   ${pj}${trn}
+   <div><a href="https://lichess.org/@/${encodeURIComponent(f.nick)}" target="_blank" rel="noopener">Ver perfil en Lichess</a></div></div>`;
+}
+
+// ---- retos
+function renderRetos(){
+  const rs=retosSemana(NOW),fs=todos(S.sem[NOW]).filter(f=>f.estado==='ok');
+  const end=new Date(wkStart(NOW).getTime()+7*864e5),h=Math.max(0,Math.round((end-Date.now())/36e5));
+  $('#rTitle').textContent=`Retos de la semana ${wkNum(NOW)}`;
+  $('#rSub').textContent=`${wkRange(NOW)} · quedan ${h>48?Math.round(h/24)+' días':h+' horas'}. El progreso se lee solo de Lichess en cada actualización.`;
+  const me=fs.find(f=>isMe(f.nick));
+  $('#rGrid').innerHTML=rs.length?rs.map(r=>{
+    const done=fs.filter(f=>((f.retos||{})[r.id]||{}).pct>=1).length,going=fs.filter(f=>{const a=(f.retos||{})[r.id];return a&&a.pct>0&&a.pct<1}).length;
+    const a=me&&(me.retos||{})[r.id];
+    return `<div class="card"><span class="tag">${esc(retoIcon(r))} · ${fmt(r.puntos||100)} pts + ${P().bonoReto} de bono</span><h3>${esc(r.titulo||retoTxt(r))}</h3>${r.titulo&&r.titulo!==retoTxt(r)?`<div class="mute small">${esc(retoTxt(r))}</div>`:''}${r.nota?`<div>${esc(r.nota)}</div>`:''}
+    ${me?`<div class="pct"><div class="bar"><i style="width:${Math.round((a?.pct||0)*100)}%"></i></div><b class="num">${esc(a?.v||0)}/${esc(r.meta)}</b></div>`:''}
+    <div class="small mute">${done} completado${done===1?'':'s'} · ${going} en camino</div>
+    <a href="${retoLink(r)}" target="_blank" rel="noopener" class="small" style="font-weight:800">Ir a Lichess</a></div>`}).join(''):`<div class="note mute">Esta semana todavía no hay retos publicados.</div>`;
+  if(!me&&rs.length)$('#rGrid').insertAdjacentHTML('beforeend',`<div class="note">Escribe tu nick en <a href="#progreso">Mi progreso</a> para ver tu avance en cada reto.</div>`);
+}
+
+// ---- mi progreso
+function renderMe(){
+  $('#meNick').value=S.yo;
+  const box=$('#meBox');
+  if(!S.yo){box.innerHTML='<div class="note mute">Escribe tu nick de Lichess para ver tus puntos, tu posición y tu avance en los retos. Se guarda solo en este dispositivo.</div>';return}
+  const fs=todos(S.sem[NOW]);const f=fs.find(x=>isMe(x.nick));
+  const {weeks,arr}=(()=>{const s=S.sel;S.sel=NOW;const t=temporada();S.sel=s;return t})();
+  const t=arr.find(o=>isMe(o.nick));
+  if(!f&&!t){box.innerHTML=`<div class="note">No encontramos a <b>${esc(S.yo)}</b> en el ranking. Únete al equipo de Check! en Lichess${S.cfg.equipo?` (<a href="https://lichess.org/team/${encodeURIComponent(S.cfg.equipo)}" target="_blank" rel="noopener">lichess.org/team/${esc(S.cfg.equipo)}</a>)`:''} y aparecerás en la siguiente actualización.</div>`;return}
+  if(f&&f.estado!=='ok'){box.innerHTML=`<div class="note warn">No encontramos la cuenta ${esc(f.nick)} en Lichess. Revisa que el nick esté bien escrito.</div>`;return}
+  const rs=retosSemana(NOW),last=weeks.slice(-10),mx=Math.max(1,...last.map(w=>t?.hist[w]||0));
+  const top=f&&rs.length?(elite(f)?`<div class="note" style="margin-bottom:16px;border-color:var(--gold)"><b>¡Reto semanal completado!</b> Estás en la lista de ganadores de la clase Elite de este sábado.</div>`:`<div class="note" style="margin-bottom:16px">Llevas el <b>${esc(f.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado para ganar la clase Elite.</div>`):'';
+  const nueva=f&&f.faltan?`<div class="note warn" style="margin-bottom:16px">Tu cuenta tiene menos de ${P().minPartidas} partidas de blitz y rápidas: te faltan ${esc(f.faltan)}. ¡Juega más para que tus partidas empiecen a sumar puntos!</div>`:'';
+  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}${top}${nueva}<div class="grid">
+   <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
+   <div class="card"><span class="tag">${esc(S.cfg.temporadaNombre||'Temporada')}</span><div class="big">${t?fmt(t.pts):0} pts</div><div>${t?`Puesto <b>${t.pos}</b> · racha de ${t.racha} semana${t.racha===1?'':'s'}`:'–'}</div></div>
+   <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos',f.ptsRetos],['Puzzles',f.ptsPuzzles],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
+  </div>
+  <div class="split" style="margin-top:16px">
+   <div class="card"><h3>Mis retos</h3>${rs.length?rs.map(r=>{const a=f&&(f.retos||{})[r.id];return `<div><div style="font-weight:700">${esc(r.titulo||retoTxt(r))}</div><div class="pct"><div class="bar"><i style="width:${Math.round((a?.pct||0)*100)}%"></i></div><b class="num">${esc(a?.v||0)}/${esc(r.meta)}</b></div></div>`}).join(''):'<span class="mute">Sin retos esta semana.</span>'}</div>
+   <div class="card"><h3>Mis semanas</h3>${last.length?`<div class="hbars">${last.map(w=>{const v=t?.hist[w]||0;return `<div title="Semana ${wkNum(w)}: ${v} pts"><span class="num">${fmt(v)}</span><i style="height:${Math.round(100*v/mx)}%"></i><span>S${wkNum(w)}</span></div>`}).join('')}</div>`:'<span class="mute">Aún no hay historial.</span>'}</div>
+  </div>
+  ${f?`<div class="note" style="margin-top:16px">${detalle(f,rs,true)}</div>`:''}`;
+}
+
+// ---- reglas
+function renderRules(){
+  const p=P();
+  const R=[['Lo primero: el reto semanal',`La clasificación se ordena primero por el <b>% del reto semanal</b> (los problemas de Lichess cuentan todos, sin importar su rating). Quien lo completa al 100% antes del sábado gana la <b>clase Elite</b>. Con el mismo %, decide la actividad: los puntos.`],
+   ['Retos semanales',`Cada reto da sus puntos según tu % de avance (si vale 100 y llegas al 60%, ganas 60). Completarlo al 100% suma un bono de <b>${p.bonoReto}</b>.`],
+   ['Puzzles',`<b>${p.puzzle}</b> puntos por puzzle resuelto en Lichess, hasta ${p.topePuzzles} puzzles a la semana (${p.puzzle*p.topePuzzles} pts).`],
+   ['Partidas rated',`Victoria <b>${p.victoria}</b>, tablas <b>${p.tablas}</b>, derrota <b>${p.derrota}</b>. Jugar siempre suma. Cuentan tus primeras ${p.topePartidas} partidas de la semana. Tu cuenta necesita al menos <b>${p.minPartidas}</b> partidas de blitz y rápidas en total para que las partidas sumen.`],
+   ['Subir rating',`Si esta semana subes <b>${p.umbralRating}</b> puntos o más de rating (sumando blitz, rápidas y clásicas), ganas <b>${p.bonoRating}</b> puntos.`],
+   ['Torneos de Lichess',`Los buenos resultados en cualquier torneo de Lichess suman: 1º <b>${p.torneoLichessPodio[0]}</b>, 2º <b>${p.torneoLichessPodio[1]}</b>, 3º <b>${p.torneoLichessPodio[2]}</b>; top ${p.torneoLichessPct.map(x=>x[0]+'% '+x[1]).join(', top ')}. Hasta ${p.topeTorneosLichess} a la semana.`],
+   ['Torneos del equipo',`<b>${p.torneoParticipar}</b> por jugar cada torneo del equipo Check!, más tus puntos del torneo (arena: tu puntuación; suizo: ${p.puntoSuizo} por punto), hasta ${p.topeArena} por torneo. Podio entre alumnos de Check!: +${p.podio.join(' / +')}.`],
+   ['Temporada','Los puntos de cada semana se suman en la clasificación de la temporada. La racha cuenta las semanas seguidas con puntos.'],
+   ['Juego limpio','Si Lichess cierra una cuenta por juego sucio, desaparece del ranking. Las partidas casuales, de variantes y ultrabala no cuentan.']];
+  $('#rules').innerHTML=R.map(([h,t])=>`<div class="card"><h3>${h}</h3><div>${t}</div></div>`).join('');
+  $('#teamLink').innerHTML=S.cfg.equipo?` (<a href="https://lichess.org/team/${encodeURIComponent(S.cfg.equipo)}" target="_blank" rel="noopener">lichess.org/team/${esc(S.cfg.equipo)}</a>)`:'';
+}
+
+// ---- entrenador
+const weekOpts=(from,n)=>Array.from({length:n},(_,i)=>wkShift(from,i));
+function fillCoachForms(){
+  $('#fSem').innerHTML=weekOpts(NOW,4).map((w,i)=>`<option value="${w}">${i===0?'Esta semana':i===1?'La próxima':'Semana '+wkNum(w)} · ${wkRange(w)}</option>`).join('');
+  $('#fRit').innerHTML=['bullet','blitz','rapid','classical'].map(k=>`<label><input type="checkbox" value="${k}">${RIT[k]}</label>`).join('');
+  $('#fAp').innerHTML=AP.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  $('#cTi').innerHTML=weekOpts(wkShift(NOW,-12),17).map(w=>`<option value="${w}">Semana ${wkNum(w)} · ${wkRange(w)}</option>`).join('');
+  const T=[['10 rápidas',{tipo:'partidas',meta:10,ritmos:['rapid']}],['30 puzzles',{tipo:'puzzles',meta:30}],['Torneo del equipo',{tipo:'torneos',meta:1,puntos:150}],['3 victorias con la Siciliana',{tipo:'victorias',meta:3,apertura:'sicilian'}],['+20 de rating en rápidas',{tipo:'rating',meta:20,ritmos:['rapid'],puntos:150}],['2 clásicas',{tipo:'partidas',meta:2,ritmos:['classical'],puntos:120}]];
+  $('#tpl').innerHTML=T.map((t,i)=>`<button type="button" class="ghost small" data-t="${i}">${esc(t[0])}</button>`).join('');
+  $('#tpl').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=T[b.dataset.t][1];$('#fTipo').value=t.tipo;$('#fMeta').value=t.meta;$('#fPts').value=t.puntos||100;$('#fAp').value=t.apertura||'';$('#fCol').value='';document.querySelectorAll('#fRit input').forEach(c=>c.checked=(t.ritmos||[]).includes(c.value));syncForm(true)};
+}
+function formReto(){return{semana:$('#fSem').value,tipo:$('#fTipo').value,meta:Math.max(1,parseInt($('#fMeta').value)||1),puntos:Math.max(10,parseInt($('#fPts').value)||100),ritmos:[...document.querySelectorAll('#fRit input:checked')].map(c=>c.value),apertura:$('#fAp').value,color:$('#fCol').value}}
+function syncForm(force){const t=$('#fTipo').value;const show=t==='partidas'||t==='victorias';$('#fFilt').hidden=!(show||t==='rating');$('#fAp').closest('.row2').hidden=!show;const r=formReto();if(force||!$('#fTit').dataset.edited)$('#fTit').value=retoTxt(r);if(force)$('#fTit').dataset.edited=''}
+function fillCfg(){
+  const c=S.cfg;$('#cEq').value=c.equipo||'';$('#cTn').value=c.temporadaNombre||'';$('#cEx').value=(c.extra||[]).join('\n');$('#cExc').value=(c.excluidos||[]).join('\n');
+  const nm=c.nombres&&typeof c.nombres==='object'?c.nombres:{};$('#cNom').value=Object.keys(nm).map(k=>`${nm[k]}, ${(c.nicks||{})[k]||k}`).join('\n');
+  if(c.temporadaInicio){if(![...$('#cTi').options].some(o=>o.value===c.temporadaInicio))$('#cTi').insertAdjacentHTML('afterbegin',`<option value="${esc(c.temporadaInicio)}">Semana ${wkNum(c.temporadaInicio)}</option>`);$('#cTi').value=c.temporadaInicio}else $('#cTi').value=NOW;
+}
+function renderCoach(){
+  if(!S.canEdit)return;
+  const all=[...S.retos].filter(r=>r.semana>=wkShift(NOW,-4)).sort((a,b)=>b.semana.localeCompare(a.semana)||(a.creado||0)-(b.creado||0));
+  $('#cRetos').innerHTML=all.length?all.map(r=>`<div style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0"><div style="flex:1"><div style="font-weight:800">${esc(r.titulo||retoTxt(r))}</div><div class="small mute">Semana ${wkNum(r.semana)}${r.semana===NOW?' (actual)':''} · meta ${esc(r.meta)} · ${esc(r.puntos)} pts</div></div><button class="ghost small" data-del="${esc(r.id)}">Eliminar</button></div>`).join(''):'<p class="mute">Todavía no has publicado retos.</p>';
+  // alumnos
+  const cur=todos(S.sem[NOW]),ws=Object.keys(S.res).sort(),w1=ws.filter(w=>w<NOW).slice(-1)[0],w2=ws.filter(w=>w<NOW).slice(-2)[0];
+  const ptsIn=(w,k)=>{const r=S.res[w];if(!r)return null;const f=(r.filas||[]).find(x=>String(x[0]).toLowerCase()===k);return f?f[1]:0};
+  const rows=cur.map(f=>{const k=f.nick.toLowerCase(),a=ptsIn(w1,k),b=ptsIn(w2,k),before=ws.filter(w=>w<w2).some(w=>(ptsIn(w,k)||0)>0);
+    const frio=f.estado==='ok'&&(f.pts||0)===0&&a===0&&(b===0||b===null)&&before;return{f,a,frio}});
+  rows.sort((x,y)=>(y.frio-x.frio)||(x.f.estado==='ok')-(y.f.estado==='ok')||(y.f.pts||0)-(x.f.pts||0)||x.f.nick.localeCompare(y.f.nick));
+  const nf=rows.filter(r=>r.frio).length,bad=rows.filter(r=>r.f.estado!=='ok').length;
+  $('#alSub').textContent=cur.length?`${cur.length} alumnos en el ranking · ${nf} se están enfriando (sin puntos en las últimas semanas)${bad?` · ${bad} nick${bad>1?'s':''} no encontrado${bad>1?'s':''}`:''}.`:'Los alumnos aparecen después de la primera actualización.';
+  $('#cAl').innerHTML=cur.length?`<div class="scroll" style="max-height:480px;overflow-y:auto;margin-top:10px"><table><thead><tr><th>Alumno</th><th>Estado</th><th class="num">Esta semana</th><th class="num hide-s">Semana pasada</th><th class="hide-s">Entró por</th></tr></thead><tbody>${rows.map(({f,a,frio})=>`<tr><td class="nick">${esc(f.nick)}</td><td>${f.estado!=='ok'?'<span class="warn">Nick no encontrado</span>':frio?'<span class="warn">Se está enfriando</span>':(f.pts||0)>0?'<span style="color:var(--ok);font-weight:700">Activo</span>':'<span class="mute">Sin puntos aún</span>'}</td><td class="num">${fmt(f.pts)}</td><td class="num hide-s">${a==null?'–':fmt(a)}</td><td class="hide-s small mute">${f.via==='equipo'?'Equipo Lichess':f.via==='manual'?'A mano':'–'}</td></tr>`).join('')}</tbody></table></div>`:'';
+  // skool
+  const d=S.sem[NOW],last=d&&d.filas&&d.filas.some(f=>f.pts>0)?NOW:wkShift(NOW,-1),ld=S.sem[last]||null,lr=S.res[last];
+  const top=(ld?ld.filas.filter(f=>f.estado==='ok').map(f=>[f.nick,f.pts]):lr?lr.filas.map(f=>[f[0],f[1]]):[]).slice(0,10);
+  const med=['🥇','🥈','🥉'];const rsN=retosSemana(last);
+  const full=ld?ld.filas.filter(f=>rsN.length&&Object.values(f.retos||{}).length&&Object.values(f.retos||{}).every(a=>a.pct>=1)).map(f=>f.nick):[];
+  $('#skool').value=top.length?`🏆 Ranking Check! · Semana ${wkNum(last)} (${wkRange(last)})\n\n${top.map((t,i)=>`${med[i]||(i+1)+'.'} ${nombre(t[0])?nombre(t[0])+' ('+t[0]+')':t[0]} · ${t[1]} pts`).join('\n')}${full.length?`\n\n🎓 Completaron el reto semanal y ganan la clase Elite: ${full.map(n=>nombre(n)||n).join(', ')}`:''}\n\n¿Aún no sales? Únete al equipo de Check! en Lichess${S.cfg.equipo?': https://lichess.org/team/'+S.cfg.equipo:''} y entra en el ranking automáticamente.`:'El resumen aparece cuando haya resultados.';
+}
+
+// ---- router
+const VIEWS=['ranking','retos','progreso','reglas','entrenador'];
+function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v)||(v==='entrenador'&&!S.canEdit))v='ranking';VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));S.view=v;render()}
+function render(){
+  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='entrenador')renderCoach();
+  $('#ft').textContent=S.cfg.temporadaNombre||'';
+}
+
+// ---- eventos
+$('#mSem').onclick=()=>{S.modo='semana';render()};$('#mTemp').onclick=()=>{S.modo='temporada';render()};
+$('#wPrev').onclick=()=>{S.sel=wkShift(S.sel,-1);S.open=null;watchSem(S.sel);render()};
+$('#wNext').onclick=()=>{if(S.sel<NOW){S.sel=wkShift(S.sel,1);S.open=null;watchSem(S.sel);render()}};
+$('#q').oninput=e=>{S.q=e.target.value;render()};
+const toggleRow=tr=>{const k=tr.dataset.k;S.open=S.open===k?null:k;render()};
+$('#tbl').onclick=e=>{const tr=e.target.closest('tr.row');if(tr)toggleRow(tr)};
+$('#tbl').onkeydown=e=>{const tr=e.target.closest('tr.row');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleRow(tr)}};
+$('#meForm').onsubmit=e=>{e.preventDefault();S.yo=$('#meNick').value.trim();try{localStorage.setItem('checkNick',S.yo)}catch(_){}render()};
+$('#fTipo').onchange=()=>syncForm(true);
+['#fMeta','#fRit','#fAp','#fCol','#fSem'].forEach(s=>$(s).addEventListener('change',()=>syncForm(false)));
+$('#fMeta').addEventListener('input',()=>syncForm(false));
+$('#fTit').oninput=()=>$('#fTit').dataset.edited='1';
+$('#rForm').onsubmit=async e=>{e.preventDefault();if(!S.db)return;const r=formReto();if(!(r.tipo==='partidas'||r.tipo==='victorias')){r.apertura='';r.color=''}if(r.tipo==='puzzles'||r.tipo==='torneos')r.ritmos=[];r.titulo=$('#fTit').value.trim()||retoTxt(r);r.nota=$('#fNota').value.trim();r.creado=Date.now();
+  const b=e.submitter;if(b)b.disabled=true;try{await S.db.collection('retos').add(r);flash('Reto publicado');$('#fNota').value='';syncForm(true)}catch(err){flash('No se pudo publicar: '+(err&&err.code||'error'))}finally{if(b)b.disabled=false}};
+$('#cRetos').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro?';b.classList.add('gold');setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='Eliminar';b.classList.remove('gold')}},3500);return}b.disabled=true;try{await S.db.doc('retos/'+b.dataset.del).delete();flash('Reto eliminado')}catch(err){flash('No se pudo eliminar');b.disabled=false}};
+const lines=s=>[...new Set(s.split(/[\n,;]+/).map(x=>x.trim().replace(/^@/,'').replace(/^https?:\/\/lichess\.org\/@\//,'')).filter(x=>/^[A-Za-z0-9_-]{2,30}$/.test(x)))];
+$('#cfgForm').onsubmit=async e=>{e.preventDefault();if(!S.db||!S.cfgLoaded){flash('Espera a que carguen los datos');return}
+  const eq=$('#cEq').value.trim().replace(/^https?:\/\/lichess\.org\/team\//,'').replace(/\/.*$/,'');
+  const c=Object.assign({},S.cfg,{equipo:eq,temporadaNombre:$('#cTn').value.trim(),temporadaInicio:$('#cTi').value,extra:lines($('#cEx').value),excluidos:lines($('#cExc').value),editado:Date.now()});
+  const nom={},nk={};$('#cNom').value.split('\n').forEach(l=>{const i=l.lastIndexOf(',');if(i<1)return;const n=l.slice(0,i).trim().slice(0,60),k=l.slice(i+1).trim().replace(/^@/,'').replace(/^https?:\/\/lichess\.org\/@\//,'');if(n&&/^[A-Za-z0-9_-]{2,30}$/.test(k)){nom[k.toLowerCase()]=n;nk[k.toLowerCase()]=k}});c.nombres=nom;c.nicks=nk;
+  const b=e.submitter;if(b)b.disabled=true;try{await S.db.doc('config/main').set(c);flash('Configuración guardada')}catch(err){flash('No se pudo guardar')}finally{if(b)b.disabled=false}};
+$('#copySk').onclick=async()=>{try{await navigator.clipboard.writeText($('#skool').value);flash('Resumen copiado')}catch(e){$('#skool').select();flash('Selecciona y copia el texto')}};
+addEventListener('hashchange',route);
+fillCoachForms();syncForm(true);route();
+
+// ---- datos: un índice pequeño en la base de datos apunta a los archivos JSON de cada semana
+S.idx={};const cache={};
+const okUrl=u=>typeof u==='string'&&/^data\/[A-Za-z0-9_.-]+\.json(\?v=\d+)?$/.test(u);
+async function getJson(u){if(!okUrl(u))throw new Error('url');if(!cache[u])cache[u]=fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{delete cache[u];throw e});return cache[u]}
+function watchSem(id){
+  const e=S.idx[id];
+  if(!e||!e.sem){if(S.ready&&!(id in S.sem))S.sem[id]=null;return}
+  if(S.sem[id]&&S.sem[id].__u===e.sem)return;
+  getJson(e.sem).then(d=>{S.sem[id]=Object.assign({},d,{__u:e.sem});render()}).catch(()=>{if(!S.sem[id])S.sem[id]=null;render()});
+}
+async function loadIndex(idx){
+  S.idx=idx||{};
+  await Promise.all(Object.keys(S.idx).map(id=>{const e=S.idx[id];if(!e||!e.res)return null;if(S.res[id]&&S.res[id].__u===e.res)return null;return getJson(e.res).then(d=>{S.res[id]=Object.assign({},d,{__u:e.res})}).catch(()=>{})}));
+  Object.keys(S.res).forEach(id=>{if(!S.idx[id])delete S.res[id]});
+  S.ready=true;
+  [NOW,wkShift(NOW,-1),S.sel].forEach(watchSem);
+  render();
+}
+(async()=>{
+  const timer=setTimeout(()=>{S.slow=true;render()},10000);
+  const v='?v='+Math.floor(Date.now()/3e5);
+  try{
+    const [cfg,retos,idx]=await Promise.all(['data/config.json','data/retos.json','data/indice.json'].map(u=>fetch(u+v).then(r=>r.ok?r.json():null).catch(()=>null)));
+    S.cfg=cfg||{};S.retos=Array.isArray(retos)?retos:[];S.cfgLoaded=true;
+    clearTimeout(timer);await loadIndex((idx&&idx.semanas)||{});
+  }catch(e){clearTimeout(timer);S.ready=true;S.slow=true;render()}
+  route();
+})();
+}
+</script>
+</body>
+</html>
