@@ -452,7 +452,7 @@ function diaUTC(){const d=new Date();return d.toISOString().slice(0,10)}
 async function cargarHoy(force){
   const nick=S.yo.trim(),dia=diaUTC();if(!nick)return;
   if(!force&&HOY.nick===nick.toLowerCase()&&HOY.dia===dia&&(HOY.data||HOY.cargando)&&Date.now()-(HOY.t||0)<120000)return;
-  Object.assign(HOY,{nick:nick.toLowerCase(),dia,cargando:true,err:false,t:Date.now()});pintarHoy();
+  if(HOY.nick!==nick.toLowerCase()||HOY.dia!==dia)HOY.data=null;Object.assign(HOY,{nick:nick.toLowerCase(),dia,cargando:true,err:false,t:Date.now()});pintarHoy();
   const t0=Date.UTC(...dia.split('-').map((x,i)=>i===1?x-1:+x));
   try{
     const [act,gtxt]=await Promise.all([
@@ -471,7 +471,7 @@ async function cargarHoy(force){
 }
 function hoyHTML(compacto){
   if(!S.yo)return '';
-  const d=HOY.data,carg=HOY.cargando&&!d;
+  const d=HOY.data,carg=!d;
   const reinicio=new Date(Date.UTC(...diaUTC().split('-').map((x,i)=>i===1?x-1:+x))+864e5).toLocaleTimeString('es',{hour:'numeric',minute:'2-digit'});
   const item=(ok,num,tit,sub)=>`<div class="meta${ok?' done':''}"><span class="chk" aria-hidden="true">✓</span><div><b class="n num">${num}</b> ${tit}<small>${sub}</small></div><span class="sr">${ok?'Completado':'Pendiente'}</span></div>`;
   let cuerpo;
@@ -685,8 +685,8 @@ function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v)||(v===
 function render(){
   if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='entrenador')renderCoach();
   $('#ft').textContent=S.cfg.temporadaNombre||'';
-  pintarHoy();if(S.yo&&(S.view==='ranking'||S.view==='progreso'))cargarHoy();
-  if(S.view==='progreso'){pintarPz();cargarPz()}
+  try{pintarHoy();if(S.yo&&(S.view==='ranking'||S.view==='progreso'))cargarHoy()}catch(e){console.error(e)}
+  try{if(S.view==='progreso'){pintarPz();cargarPz()}}catch(e){console.error(e)}
 }
 
 // ---- eventos
