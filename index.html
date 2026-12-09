@@ -436,7 +436,7 @@ function renderRanking(){
       if(before&&S.sel!==undefined){const dlt=before-f.pos;if(dlt>0)mv=`<span class="mv up" title="Sube ${dlt}">▲${dlt}</span>`;else if(dlt<0)mv=`<span class="mv dn" title="Baja ${-dlt}">▼${-dlt}</span>`}
       const p=f.partidas||{},c=f.cumplimiento;
       return `<tr class="row${isMe(f.nick)?' me':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${S.open===k}"><td class="pos">${f.pos}${mv}</td><td class="nick">${f.title?`<span class="ttl">${esc(f.title)}</span>`:''}${quien(f)}${icoNick(f.nick)}${tagNo(f.nick)}</td><td>${c!=null?`<div class="pct"><div class="bar"><i style="width:${Math.max(0,Math.min(100,c))}%"></i></div><span class="small num" style="font-weight:800">${c}%</span>${c===100?'<span class="elite">Elite</span>':''}</div>`:'<span class="mute small">–</span>'}</td><td class="num ptsc">${fmt(f.pts)}</td><td class="num hide-s">${fmt(f.puzzles?.ok)} ${acTag(f.puzzles?.ok,f.puzzles?.fallos)}</td><td class="num hide-s">${p.total?`${p.g}-${p.t}-${p.p}`:'0'}</td><td class="num hide-s">${(f.torneos||[]).length}</td></tr>${S.open===k?`<tr class="det"><td colspan="7">${detalle(f,rs)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<div class="note mute">Nadie ha sumado puntos todavía esta semana.</div>')+(zeros.length?`<details class="zero"${q?' open':''}><summary>Sin puntos esta semana (${zeros.length})</summary><div>${zeros.map(f=>`<span class="chip"${isMe(f.nick)?' style="background:var(--gold);color:#1a1300"':''}>${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div></details>`:'');
-    $('#upd').textContent=d&&d.actualizado?`Actualizado el ${new Date(d.actualizado).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})}. Toca un alumno para ver el detalle de sus puntos.`:'';
+    $('#upd').textContent=d&&d.actualizado?`Actualizado el ${new Date(d.actualizado).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})}. La tabla se actualiza cada noche (11:40 PM, hora de Chicago); tus metas de hoy se leen en vivo. Toca un alumno para ver el detalle.`:'';
   } else {
     const esMes=S.modo==='mes',km=mesDe(S.sel);
     const {weeks,arr}=esMes?rankMes(km):temporada();
@@ -504,8 +504,8 @@ async function cargarHoy(force){
   const t0=Date.UTC(...dia.split('-').map((x,i)=>i===1?x-1:+x));
   try{
     const [act,gtxt]=await Promise.all([
-      fetch(`https://lichess.org/api/user/${encodeURIComponent(nick)}/activity`).then(r=>r.ok?r.json():[]),
-      fetch(`https://lichess.org/api/games/user/${encodeURIComponent(nick)}?since=${t0}&max=30&moves=false&tags=false`,{headers:{Accept:'application/x-ndjson'}}).then(r=>r.ok?r.text():'')]);
+      fetch(`https://lichess.org/api/user/${encodeURIComponent(nick)}/activity?_=${Date.now()}`,{cache:'no-store'}).then(r=>r.ok?r.json():[]),
+      fetch(`https://lichess.org/api/games/user/${encodeURIComponent(nick)}?since=${t0}&max=30&moves=false&tags=false&evals=true&_=${Date.now()}`,{headers:{Accept:'application/x-ndjson'}}).then(r=>r.ok?r.text():'')]);
     const a=(act||[]).find(x=>x.interval&&x.interval.start<=Date.now()&&Date.now()<x.interval.end&&x.interval.start>=t0)||{};
     const ps=a.puzzles?.score||{},bien=ps.win||0,mal=(ps.loss||0)+(ps.draw||0),puzzles=bien+mal;
     const me=HOY.nick;let partidas=0,analizadas=0;const sinAnalisis=[];
@@ -513,7 +513,8 @@ async function cargarHoy(force){
       if(g.speed==='correspondence'||g.status==='aborted'||g.status==='noStart')continue;
       const col=['white','black'].find(c=>g.players?.[c]?.user?.id===me);if(!col)continue;
       partidas++;if(g.players[col].analysis)analizadas++;else sinAnalisis.push(g.id+(col==='black'?'/black':''))}
-    HOY.data={puzzles,bien,mal,partidas,analizadas,sinAnalisis};
+    const w0=wkStart(NOW).getTime();let sb=0,sm=0;(act||[]).forEach(x=>{if(x.interval&&x.interval.start>=w0){const q=x.puzzles?.score||{};sb+=q.win||0;sm+=(q.loss||0)+(q.draw||0)}});
+    HOY.data={puzzles,bien,mal,partidas,analizadas,sinAnalisis,semBien:sb,semMal:sm};
   }catch(e){HOY.err=true}
   HOY.cargando=false;pintarHoy();
 }
@@ -535,8 +536,8 @@ function hoyHTML(compacto){
       ${item(okP,p,'puzzles',okP?(p>=40?'¡Meta máxima cumplida!':'Cumplido. Si puedes, llega a 40.'):`Meta: 20 a 40. Te faltan ${20-p}. <a href="https://lichess.org/training" target="_blank" rel="noopener">Ir a puzzles</a>`)}
       ${item(okAc,ac==null?'–':ac+'%','de acierto',ac==null?'Meta: 75% o más de puzzles bien.':`${d.bien} bien, ${d.mal} mal. ${okAc?'¡Buen nivel de acierto!':'Meta: 75% o más. Ve más despacio y calcula antes de mover.'}`)}
       ${item(okG,g,g===1?'partida':'partidas',okG?(g>=4?'¡Meta máxima cumplida!':'Cumplido. Puedes llegar a 4.'):`Meta: 2 a 4. Te falta${2-g===1?'':'n'} ${2-g}. <a href="https://lichess.org/" target="_blank" rel="noopener">Jugar</a>`)}
-      ${item(okA,`${an}/${g}`,'analizadas',g===0?'Juega primero y luego analiza cada partida.':okA?'¡Todas analizadas!':`Pide el análisis por ordenador en cada partida y revisa tus errores${linkAn}`)}
-    </div>${todas&&!compacto?`<div class="note" style="margin-top:12px;border-color:var(--ok)"><b>¡Día completado!</b> Así se mejora: constancia todos los días.</div>`:''}`;
+      ${item(okA,`${an}/${g}`,'analizadas',g===0?'Juega primero y luego analiza cada partida.':okA?'¡Todas analizadas!':`En cada partida pulsa «Solicitar análisis por ordenador» (el del servidor; el tablero de análisis local no cuenta) y revisa tus errores${linkAn}`)}
+    </div><p class="small mute" style="margin:8px 0 0">En vivo esta semana: <b>${fmt(d.semBien)}</b> puzzles bien${d.semMal?`, ${fmt(d.semMal)} mal`:''}. Los puntos y la tabla del ranking se recalculan cada noche (11:40 PM, hora de Chicago). <button class="ghost" onclick="cargarHoy(true)" style="padding:2px 8px;font-size:12px">Actualizar</button></p>${todas&&!compacto?`<div class="note" style="margin-top:12px;border-color:var(--ok)"><b>¡Día completado!</b> Así se mejora: constancia todos los días.</div>`:''}`;
   }
   return `<div class="card hoyCard"><h3><span>Tus metas de hoy${compacto&&nombre(S.yo)?' · '+esc(nombre(S.yo).split(' ')[0]):''}</span><small class="mute" style="font-weight:600;font-size:13px">El día se reinicia a las ${reinicio} (tu hora)</small></h3>
    ${compacto?'':`<p class="mute" style="margin:0">Todos los días: 20 a 40 puzzles con 75% o más de acierto, 2 a 4 partidas y <b>analizar cada partida</b>. Analizar tus partidas es lo que más te hace mejorar: busca dónde cambió la evaluación y entiende por qué.</p>`}
