@@ -580,7 +580,7 @@ function renderCoach(){
 const VIEWS=['ranking','retos','elite','progreso','reglas','entrenador'];
 function ganadoresDe(d){if(!d)return[];const fs=(d.filas||[]).filter(f=>f.estado==='ok');return Array.isArray(d.ganadores)?d.ganadores.map(n=>fs.find(f=>f.nick===n)||{nick:n}):fs.filter(elite)}
 // ---- acceso Elite con login de Lichess (OAuth PKCE en el navegador + Worker que guarda el link)
-const ELITE_API='';  // URL del Worker de Cloudflare, p. ej. https://check-elite.TU-USUARIO.workers.dev
+const ELITE_API='https://check-elite1.yasechess.workers.dev';  // URL del Worker de Cloudflare, p. ej. https://check-elite.TU-USUARIO.workers.dev
 const LI_CLIENT='check-academy-ranking';
 const EL={res:null,cargando:false,err:'',t:0};
 const tok=()=>{try{return localStorage.getItem('checkTok')||''}catch(_){return ''}};
