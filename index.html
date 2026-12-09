@@ -130,7 +130,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <header class="top">
   <a class="logo" href="#ranking"><svg width="26" height="26" style="color:var(--gold)"><use href="#king"/></svg><span>Ranking <b>Check!</b></span></a>
   <nav class="tabs" id="tabs">
-    <a href="#ranking">Ranking</a><a href="#retos">Retos</a><a href="#progreso">Mi progreso</a><a href="#reglas">Cómo se puntúa</a><a href="#entrenador" id="tabCoach" hidden></a>
+    <a href="#ranking">Ranking</a><a href="#retos">Retos</a><a href="#elite">Clase Elite</a><a href="#progreso">Mi progreso</a><a href="#reglas">Cómo se puntúa</a><a href="#entrenador" id="tabCoach" hidden></a>
   </nav>
 </header>
 
@@ -177,6 +177,22 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
       <button class="gold" type="submit">Ver</button>
     </form>
     <div id="meBox"></div>
+  </div></div>
+</section>
+
+<!-- ELITE -->
+<section class="view" id="v-elite">
+  <div class="hero band"><div class="wrap" style="display:block">
+    <h1>Clase Elite del domingo</h1>
+    <p class="sub" id="eSub" style="max-width:62ch"></p>
+    <div class="kpis" id="eKpis" style="max-width:720px;grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+  </div></div>
+  <div class="band"><div class="wrap">
+    <h2 id="eTit">Ya tienen su lugar</h2>
+    <p class="mute" id="eNote"></p>
+    <div class="grid" id="eList" style="margin-top:14px"></div>
+    <div id="eCerca" style="margin-top:26px"></div>
+    <div id="ePrev" style="margin-top:26px"></div>
   </div></div>
 </section>
 
@@ -426,7 +442,7 @@ function renderMe(){
   if(!f&&!t){box.innerHTML=`<div class="note">No encontramos a <b>${esc(S.yo)}</b> en el ranking. Únete al equipo de Check! en Lichess${S.cfg.equipo?` (<a href="https://lichess.org/team/${encodeURIComponent(S.cfg.equipo)}" target="_blank" rel="noopener">lichess.org/team/${esc(S.cfg.equipo)}</a>)`:''} y aparecerás en la siguiente actualización.</div>`;return}
   if(f&&f.estado!=='ok'){box.innerHTML=`<div class="note warn">No encontramos la cuenta ${esc(f.nick)} en Lichess. Revisa que el nick esté bien escrito.</div>`;return}
   const rs=retosSemana(NOW),last=weeks.slice(-10),mx=Math.max(1,...last.map(w=>t?.hist[w]||0));
-  const top=f&&rs.length?(elite(f)?`<div class="note" style="margin-bottom:16px;border-color:var(--gold)"><b>¡Reto semanal completado!</b> Estás en la lista de ganadores de la clase Elite de este sábado.</div>`:`<div class="note" style="margin-bottom:16px">Llevas el <b>${esc(f.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado para ganar la clase Elite.</div>`):'';
+  const top=f&&rs.length?(elite(f)?`<div class="note" style="margin-bottom:16px;border-color:var(--gold)"><b>¡Reto semanal completado!</b> Estás en la lista de la clase Elite de este domingo.</div>`:`<div class="note" style="margin-bottom:16px">Llevas el <b>${esc(f.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado por la noche para entrar en la clase Elite del domingo.</div>`):'';
   const nueva=f&&f.faltan?`<div class="note warn" style="margin-bottom:16px">Tu cuenta tiene menos de ${P().minPartidas} partidas de blitz y rápidas: te faltan ${esc(f.faltan)}. ¡Juega más para que tus partidas empiecen a sumar puntos!</div>`:'';
   box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}${top}${nueva}<div class="grid">
    <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
@@ -443,7 +459,7 @@ function renderMe(){
 // ---- reglas
 function renderRules(){
   const p=P();
-  const R=[['Lo primero: el reto semanal',`La clasificación se ordena primero por el <b>% del reto semanal</b> (los problemas de Lichess cuentan todos, sin importar su rating). Quien lo completa al 100% antes del sábado gana la <b>clase Elite</b>. Con el mismo %, decide la actividad: los puntos.`],
+  const R=[['Lo primero: el reto semanal',`La clasificación se ordena primero por el <b>% del reto semanal</b> (los problemas de Lichess cuentan todos, sin importar su rating). Quien lo completa al 100% antes del sábado por la noche entra en la <b>clase Elite</b> del domingo. Con el mismo %, decide la actividad: los puntos.`],
    ['Retos semanales',`Cada reto da sus puntos según tu % de avance (si vale 100 y llegas al 60%, ganas 60). Completarlo al 100% suma un bono de <b>${p.bonoReto}</b>.`],
    ['Puzzles',`<b>${p.puzzle}</b> puntos por puzzle resuelto en Lichess, hasta ${p.topePuzzles} puzzles a la semana (${p.puzzle*p.topePuzzles} pts).`],
    ['Partidas rated',`Victoria <b>${p.victoria}</b>, tablas <b>${p.tablas}</b>, derrota <b>${p.derrota}</b>. Jugar siempre suma. Cuentan tus primeras ${p.topePartidas} partidas de la semana. Tu cuenta necesita al menos <b>${p.minPartidas}</b> partidas de blitz y rápidas en total para que las partidas sumen.`],
@@ -496,10 +512,25 @@ function renderCoach(){
 }
 
 // ---- router
-const VIEWS=['ranking','retos','progreso','reglas','entrenador'];
+const VIEWS=['ranking','retos','elite','progreso','reglas','entrenador'];
+function ganadoresDe(d){if(!d)return[];const fs=(d.filas||[]).filter(f=>f.estado==='ok');return Array.isArray(d.ganadores)?d.ganadores.map(n=>fs.find(f=>f.nick===n)||{nick:n}):fs.filter(elite)}
+function renderElite(){
+  const d=S.sem[NOW],g=ganadoresDe(d),rs=retosSemana(NOW),dom=new Date(wkStart(NOW).getTime()+6*864e5);
+  const fecha=`${dom.getUTCDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][dom.getUTCMonth()]}`;
+  $('#eSub').textContent=`Completa el reto semanal al 100% antes del sábado por la noche y entras en la clase Elite del domingo ${fecha}. La lista se actualiza cada noche.`;
+  $('#eKpis').innerHTML=[[fmt(g.length),'ganadores esta semana'],[rs.length?rs.map(r=>r.meta).join(' + '):'–',rs.length===1&&rs[0].tipo==='puzzles'?'puzzles de meta':'meta del reto'],[d&&d.actualizado?new Date(d.actualizado).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}):'–','última actualización']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  $('#eTit').textContent=g.length?`Ya tienen su lugar (${g.length})`:'Todavía nadie ha completado el reto';
+  $('#eNote').textContent=g.length?'Si estás en esta lista, recibirás el link de la clase antes del domingo.':'¡Sé el primero! Revisa el reto en la pestaña Retos.';
+  $('#eList').innerHTML=g.map(f=>`<div class="card" style="flex-direction:row;align-items:center;gap:14px"><svg width="40" height="40" style="color:var(--gold);flex:none"><use href="#king"/></svg><div><div style="font-weight:900;font-size:18px">${esc(nombre(f.nick)||f.nick)}</div>${nombre(f.nick)?`<div class="small mute">${esc(f.nick)}</div>`:''}<span class="elite" style="margin:4px 0 0">Elite</span></div></div>`).join('');
+  const fs=(d&&d.filas||[]).filter(f=>f.estado==='ok'&&f.cumplimiento!=null&&f.cumplimiento>=50&&f.cumplimiento<100);
+  $('#eCerca').innerHTML=fs.length?`<h3>Les falta poco</h3><div style="margin-top:8px">${fs.map(f=>`<span class="chip">${esc(nombre(f.nick)||f.nick)} · ${esc(f.cumplimiento)}%</span>`).join('')}</div>`:'';
+  const pg=ganadoresDe(S.sem[wkShift(NOW,-1)]);
+  $('#ePrev').innerHTML=pg.length?`<h3>Ganadores de la semana pasada</h3><div style="margin-top:8px">${pg.map(f=>`<span class="chip">${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div>`:'';
+}
+
 function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v)||(v==='entrenador'&&!S.canEdit))v='ranking';VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));S.view=v;render()}
 function render(){
-  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='entrenador')renderCoach();
+  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='entrenador')renderCoach();
   $('#ft').textContent=S.cfg.temporadaNombre||'';
 }
 
