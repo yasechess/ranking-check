@@ -106,6 +106,11 @@ tr.det td{background:var(--soft);padding:16px}
 .meta.done{border-color:var(--ok);background:rgba(31,157,85,.10)}.meta.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
 .meta b.n{font-size:20px;font-weight:900}.meta small{display:block;color:var(--mute);font-size:12.5px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.acc{border:2px solid var(--line);border-radius:20px;padding:22px;background:var(--card);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.acc.win{border-color:var(--gold);background:linear-gradient(135deg,rgba(245,183,0,.14),transparent 60%),var(--card)}
+.acc .ico{font-size:40px;line-height:1;flex:none}.acc .tx{flex:1;min-width:240px}.acc h3{margin:0 0 6px}
+.acc a.btn,.acc button.gold{display:inline-block;background:var(--gold);color:#1a1300;font-weight:900;padding:12px 20px;border-radius:12px;text-decoration:none;border:0;cursor:pointer;font-size:16px}
+.acc input{flex:1;min-width:220px}
 .hoyCard{margin-bottom:18px}.hoyCard h3{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
@@ -196,6 +201,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
     <div class="kpis" id="eKpis" style="max-width:720px;grid-template-columns:repeat(3,minmax(0,1fr))"></div>
   </div></div>
   <div class="band"><div class="wrap">
+    <div id="eAcceso" style="margin-bottom:28px"></div>
     <h2 id="eTit">Ya tienen su lugar</h2>
     <p class="mute" id="eNote"></p>
     <div class="grid" id="eList" style="margin-top:14px"></div>
@@ -573,13 +579,74 @@ function renderCoach(){
 // ---- router
 const VIEWS=['ranking','retos','elite','progreso','reglas','entrenador'];
 function ganadoresDe(d){if(!d)return[];const fs=(d.filas||[]).filter(f=>f.estado==='ok');return Array.isArray(d.ganadores)?d.ganadores.map(n=>fs.find(f=>f.nick===n)||{nick:n}):fs.filter(elite)}
+// ---- acceso Elite con login de Lichess (OAuth PKCE en el navegador + Worker que guarda el link)
+const ELITE_API='';  // URL del Worker de Cloudflare, p. ej. https://check-elite.TU-USUARIO.workers.dev
+const LI_CLIENT='check-academy-ranking';
+const EL={res:null,cargando:false,err:'',t:0};
+const tok=()=>{try{return localStorage.getItem('checkTok')||''}catch(_){return ''}};
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const redirUri=()=>location.origin+location.pathname;
+async function liLogin(){
+  const v=b64u(crypto.getRandomValues(new Uint8Array(48))),st=b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  sessionStorage.setItem('pkce',JSON.stringify({v,st,h:location.hash||'#elite'}));
+  location.href='https://lichess.org/oauth?'+new URLSearchParams({response_type:'code',client_id:LI_CLIENT,redirect_uri:redirUri(),code_challenge_method:'S256',code_challenge:ch,scope:'',state:st});
+}
+async function liVuelta(){
+  const q=new URLSearchParams(location.search);if(!q.get('code')&&!q.get('error'))return;
+  let pk={};try{pk=JSON.parse(sessionStorage.getItem('pkce')||'{}')}catch(_){}
+  sessionStorage.removeItem('pkce');history.replaceState(null,'',redirUri()+(pk.h||'#elite'));
+  if(!q.get('code')||q.get('state')!==pk.st){EL.err='No se completó el inicio de sesión con Lichess. Inténtalo otra vez.';return}
+  try{
+    const r=await fetch('https://lichess.org/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code:q.get('code'),code_verifier:pk.v,redirect_uri:redirUri(),client_id:LI_CLIENT})});
+    const j=await r.json();if(!j.access_token)throw 0;
+    localStorage.setItem('checkTok',j.access_token);
+    const u=await fetch('https://lichess.org/api/account',{headers:{Authorization:'Bearer '+j.access_token}}).then(r=>r.json());
+    if(u&&u.username){S.yo=u.username;localStorage.setItem('checkNick',u.username)}
+  }catch(_){EL.err='No pudimos conectar con Lichess. Inténtalo otra vez.'}
+}
+async function liSalir(){const t=tok();try{localStorage.removeItem('checkTok')}catch(_){}EL.res=null;renderElite();if(t)fetch('https://lichess.org/api/token',{method:'DELETE',headers:{Authorization:'Bearer '+t}}).catch(()=>{})}
+async function eliteApi(method,path,body){
+  const r=await fetch(ELITE_API.replace(/\/+$/,'')+path,{method,headers:Object.assign({Authorization:'Bearer '+tok()},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));if(r.status===401){try{localStorage.removeItem('checkTok')}catch(_){}}
+  if(!r.ok)throw new Error(j.error||'error');return j;
+}
+async function cargarElite(force){
+  if(!ELITE_API||!tok()||EL.cargando)return;if(!force&&EL.res&&Date.now()-EL.t<60000)return;
+  EL.cargando=true;EL.err='';pintarAcceso();
+  try{EL.res=await eliteApi('GET','/elite');EL.t=Date.now()}catch(e){EL.err=tok()?'No pudimos comprobar tu acceso ahora mismo.':'Tu sesión de Lichess caducó. Vuelve a entrar.'}
+  EL.cargando=false;pintarAcceso();
+}
+async function guardarLink(e){e.preventDefault();const v=$('#eLink').value.trim();
+  try{await eliteApi('POST','/elite/link',{link:v});flash('Link publicado para los ganadores');cargarElite(true)}catch(err){flash(err.message)}}
+async function borrarLink(){try{await eliteApi('DELETE','/elite/link');flash('Link borrado');cargarElite(true)}catch(err){flash(err.message)}}
+function pintarAcceso(){
+  const el=$('#eAcceso');if(!el)return;const r=EL.res;
+  const salir=r?`<div class="small mute" style="margin-top:10px">Conectado como <b>${esc(r.nick)}</b> · <a href="#elite" onclick="liSalir();return false">Salir</a></div>`:'';
+  const caja=(cls,ico,tit,txt,extra='')=>`<div class="acc ${cls}"><div class="ico" aria-hidden="true">${ico}</div><div class="tx"><h3>${tit}</h3><div>${txt}</div>${salir}</div>${extra}</div>`;
+  if(!ELITE_API){el.innerHTML=caja('','🔒','Acceso a la clase','Muy pronto podrás entrar con tu cuenta de Lichess para ver aquí el link de la clase.');return}
+  if(!tok()){el.innerHTML=caja('','🔒','Sección exclusiva para quienes completaron el reto',`${EL.err?`<b>${esc(EL.err)}</b> `:''}Entra con tu cuenta de Lichess. Si completaste el reto semanal, aquí verás el link de la clase Elite del domingo.`,`<button class="gold" onclick="liLogin()">Entrar con Lichess</button>`);return}
+  if(!r){el.innerHTML=caja('','⏳',EL.cargando?'Comprobando tu acceso…':'No pudimos comprobar tu acceso',EL.err?esc(EL.err):'Un momento.',EL.err?`<button class="gold" onclick="cargarElite(true)">Reintentar</button>`:'');return}
+  if(r.admin){
+    const act=r.link?`Link publicado: <a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link)}</a>`:'Todavía no hay link para esta semana.';
+    el.innerHTML=caja('win','🛠️','Panel del entrenador · link de la clase Elite',`${act}<br><span class="small mute">Lo ven solo los ${r.ganadores.length} ganadores de la semana ${wkNum(r.semana)} (${esc(r.ganadores.join(', ')||'ninguno todavía')}). El lunes deja de mostrarse solo.</span>
+      <form onsubmit="guardarLink(event)" class="ctrl" style="margin-top:12px"><input id="eLink" type="url" required placeholder="Pega aquí el link de Zoom / Meet / Skool" value="${esc(r.link||'')}" aria-label="Link de la clase Elite"><button class="gold" type="submit">Publicar link</button>${r.link?'<button type="button" class="ghost" onclick="borrarLink()">Borrar</button>':''}</form>`);
+    return}
+  if(r.gano&&r.link){el.innerHTML=caja('win','🏆','¡Completaste el reto! Esta es tu clase Elite',`Clase con Yuri González este domingo. El link es solo para ti: no lo compartas.`,`<a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">Entrar a la clase</a>`);return}
+  if(r.gano){el.innerHTML=caja('win','🏆','¡Completaste el reto!','Tienes tu lugar en la clase Elite. El link aparecerá aquí el domingo por la mañana: vuelve a entrar a esta página.',`<button class="ghost" onclick="cargarElite(true)">Actualizar</button>`);return}
+  el.innerHTML=caja('','🔒','Todavía no tienes acceso',`Llevas el <b>${esc(r.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado por la noche para desbloquear el link de la clase Elite. La lista se actualiza cada noche.`,`<a class="btn" href="#retos">Ver el reto</a>`);
+}
+
+Object.assign(window,{liLogin,liSalir,cargarElite,guardarLink,borrarLink,cargarHoy});
+
 function renderElite(){
+  pintarAcceso();cargarElite();
   const d=S.sem[NOW],g=ganadoresDe(d),rs=retosSemana(NOW),dom=new Date(wkStart(NOW).getTime()+6*864e5);
   const fecha=`${dom.getUTCDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][dom.getUTCMonth()]}`;
   $('#eSub').textContent=`Completa el reto semanal al 100% antes del sábado por la noche y entras en la clase Elite del domingo ${fecha}. La lista se actualiza cada noche.`;
   $('#eKpis').innerHTML=[[fmt(g.length),'ganadores esta semana'],[rs.length?rs.map(r=>r.meta).join(' + '):'–',rs.length===1&&rs[0].tipo==='puzzles'?'puzzles de meta':'meta del reto'],[d&&d.actualizado?new Date(d.actualizado).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}):'–','última actualización']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   $('#eTit').textContent=g.length?`Ya tienen su lugar (${g.length})`:'Todavía nadie ha completado el reto';
-  $('#eNote').textContent=g.length?'Si estás en esta lista, recibirás el link de la clase antes del domingo.':'¡Sé el primero! Revisa el reto en la pestaña Retos.';
+  $('#eNote').textContent=g.length?'Si estás en esta lista, entra con tu cuenta de Lichess arriba y verás el link de la clase el domingo por la mañana.':'¡Sé el primero! Revisa el reto en la pestaña Retos.';
   $('#eList').innerHTML=g.map(f=>`<div class="card" style="flex-direction:row;align-items:center;gap:14px"><svg width="40" height="40" style="color:var(--gold);flex:none"><use href="#king"/></svg><div><div style="font-weight:900;font-size:18px">${esc(nombre(f.nick)||f.nick)}</div>${nombre(f.nick)?`<div class="small mute">${esc(f.nick)}</div>`:''}<span class="elite" style="margin:4px 0 0">Elite</span></div></div>`).join('');
   const fs=(d&&d.filas||[]).filter(f=>f.estado==='ok'&&f.cumplimiento!=null&&f.cumplimiento>=50&&f.cumplimiento<100);
   $('#eCerca').innerHTML=fs.length?`<h3>Les falta poco</h3><div style="margin-top:8px">${fs.map(f=>`<span class="chip">${esc(nombre(f.nick)||f.nick)} · ${esc(f.cumplimiento)}%</span>`).join('')}</div>`:'';
@@ -639,6 +706,7 @@ async function loadIndex(idx){
   render();
 }
 (async()=>{
+  await liVuelta().catch(()=>{});
   const timer=setTimeout(()=>{S.slow=true;render()},10000);
   const v='?v='+Math.floor(Date.now()/3e5);
   try{
