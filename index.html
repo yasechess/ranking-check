@@ -100,6 +100,13 @@ tr.det td{background:var(--soft);padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}
 .card .big{font-size:34px;font-weight:900;line-height:1}
 .tag{font-size:13px;font-weight:800;color:var(--mute)}
+.hoy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px}
+.meta{display:flex;gap:12px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.meta .chk{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);color:transparent;font-weight:900;font-size:19px}
+.meta.done{border-color:var(--ok);background:rgba(31,157,85,.10)}.meta.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.meta b.n{font-size:20px;font-weight:900}.meta small{display:block;color:var(--mute);font-size:12.5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hoyCard{margin-bottom:18px}.hoyCard h3{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 .form{display:grid;gap:12px}
@@ -150,6 +157,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
     <div class="podium" id="podium"><div class="empty-pod">Cargando el ranking…</div></div>
   </div></div>
   <div class="band"><div class="wrap">
+    <div id="hoyRank"></div>
     <div class="tools">
       <h2 id="tblTitle">Clasificación</h2>
       <input id="q" type="search" placeholder="Buscar alumno" aria-label="Buscar alumno">
@@ -430,6 +438,57 @@ function renderRetos(){
   if(!me&&rs.length)$('#rGrid').insertAdjacentHTML('beforeend',`<div class="note">Escribe tu nick en <a href="#progreso">Mi progreso</a> para ver tu avance en cada reto.</div>`);
 }
 
+// ---- metas diarias (se leen en vivo de Lichess; día en hora UTC, igual que Lichess)
+const HOY={nick:'',dia:'',data:null,cargando:false,err:false};
+function diaUTC(){const d=new Date();return d.toISOString().slice(0,10)}
+async function cargarHoy(force){
+  const nick=S.yo.trim(),dia=diaUTC();if(!nick)return;
+  if(!force&&HOY.nick===nick.toLowerCase()&&HOY.dia===dia&&(HOY.data||HOY.cargando)&&Date.now()-(HOY.t||0)<120000)return;
+  Object.assign(HOY,{nick:nick.toLowerCase(),dia,cargando:true,err:false,t:Date.now()});pintarHoy();
+  const t0=Date.UTC(...dia.split('-').map((x,i)=>i===1?x-1:+x));
+  try{
+    const [act,gtxt]=await Promise.all([
+      fetch(`https://lichess.org/api/user/${encodeURIComponent(nick)}/activity`).then(r=>r.ok?r.json():[]),
+      fetch(`https://lichess.org/api/games/user/${encodeURIComponent(nick)}?since=${t0}&max=30&moves=false&tags=false`,{headers:{Accept:'application/x-ndjson'}}).then(r=>r.ok?r.text():'')]);
+    const a=(act||[]).find(x=>x.interval&&x.interval.start<=Date.now()&&Date.now()<x.interval.end&&x.interval.start>=t0)||{};
+    const ps=a.puzzles?.score||{},puzzles=(ps.win||0)+(ps.loss||0)+(ps.draw||0);
+    const me=HOY.nick;let partidas=0,analizadas=0;const sinAnalisis=[];
+    for(const l of gtxt.split('\n')){if(!l.trim())continue;let g;try{g=JSON.parse(l)}catch(_){continue}
+      if(g.speed==='correspondence'||g.status==='aborted'||g.status==='noStart')continue;
+      const col=['white','black'].find(c=>g.players?.[c]?.user?.id===me);if(!col)continue;
+      partidas++;if(g.players[col].analysis)analizadas++;else sinAnalisis.push(g.id+(col==='black'?'/black':''))}
+    HOY.data={puzzles,partidas,analizadas,sinAnalisis};
+  }catch(e){HOY.err=true}
+  HOY.cargando=false;pintarHoy();
+}
+function hoyHTML(compacto){
+  if(!S.yo)return '';
+  const d=HOY.data,carg=HOY.cargando&&!d;
+  const reinicio=new Date(Date.UTC(...diaUTC().split('-').map((x,i)=>i===1?x-1:+x))+864e5).toLocaleTimeString('es',{hour:'numeric',minute:'2-digit'});
+  const item=(ok,num,tit,sub)=>`<div class="meta${ok?' done':''}"><span class="chk" aria-hidden="true">✓</span><div><b class="n num">${num}</b> ${tit}<small>${sub}</small></div><span class="sr">${ok?'Completado':'Pendiente'}</span></div>`;
+  let cuerpo;
+  if(HOY.err)cuerpo=`<p class="mute">No pudimos leer tu actividad de Lichess ahora mismo. <button class="ghost" onclick="cargarHoy(true)">Reintentar</button></p>`;
+  else if(carg)cuerpo=`<p class="mute">Leyendo tu actividad de hoy en Lichess…</p>`;
+  else{
+    const p=d.puzzles,g=d.partidas,an=d.analizadas;
+    const okP=p>=20,okG=g>=2,okA=g>0&&an>=g;
+    const todas=okP&&okG&&okA;
+    const linkAn=d.sinAnalisis.length?` · <a href="https://lichess.org/${d.sinAnalisis[0]}" target="_blank" rel="noopener">analizar la primera</a>`:'';
+    cuerpo=`<div class="hoy">
+      ${item(okP,p,'puzzles',okP?(p>=40?'¡Meta máxima cumplida!':'Cumplido. Si puedes, llega a 40.'):`Meta: 20 a 40. Te faltan ${20-p}. <a href="https://lichess.org/training" target="_blank" rel="noopener">Ir a puzzles</a>`)}
+      ${item(okG,g,g===1?'partida':'partidas',okG?(g>=4?'¡Meta máxima cumplida!':'Cumplido. Puedes llegar a 4.'):`Meta: 2 a 4. Te falta${2-g===1?'':'n'} ${2-g}. <a href="https://lichess.org/" target="_blank" rel="noopener">Jugar</a>`)}
+      ${item(okA,`${an}/${g}`,'analizadas',g===0?'Juega primero y luego analiza cada partida.':okA?'¡Todas analizadas!':`Pide el análisis por ordenador en cada partida y revisa tus errores${linkAn}`)}
+    </div>${todas&&!compacto?`<div class="note" style="margin-top:12px;border-color:var(--ok)"><b>¡Día completado!</b> Así se mejora: constancia todos los días.</div>`:''}`;
+  }
+  return `<div class="card hoyCard"><h3><span>Tus metas de hoy${compacto&&nombre(S.yo)?' · '+esc(nombre(S.yo).split(' ')[0]):''}</span><small class="mute" style="font-weight:600;font-size:13px">El día se reinicia a las ${reinicio} (tu hora)</small></h3>
+   ${compacto?'':`<p class="mute" style="margin:0">Todos los días: 20 a 40 puzzles, 2 a 4 partidas y <b>analizar cada partida</b>. Analizar tus partidas es lo que más te hace mejorar: busca dónde cambió la evaluación y entiende por qué.</p>`}
+   ${cuerpo}</div>`;
+}
+function pintarHoy(){
+  const r=$('#hoyRank');if(r)r.innerHTML=S.yo&&S.view==='ranking'?hoyHTML(true):'';
+  const m=$('#meHoy');if(m)m.innerHTML=hoyHTML(false);
+}
+
 // ---- mi progreso
 function renderMe(){
   $('#meNick').value=S.yo;
@@ -444,7 +503,7 @@ function renderMe(){
   const rs=retosSemana(NOW),last=weeks.slice(-10),mx=Math.max(1,...last.map(w=>t?.hist[w]||0));
   const top=f&&rs.length?(elite(f)?`<div class="note" style="margin-bottom:16px;border-color:var(--gold)"><b>¡Reto semanal completado!</b> Estás en la lista de la clase Elite de este domingo.</div>`:`<div class="note" style="margin-bottom:16px">Llevas el <b>${esc(f.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado por la noche para entrar en la clase Elite del domingo.</div>`):'';
   const nueva=f&&f.faltan?`<div class="note warn" style="margin-bottom:16px">Tu cuenta tiene menos de ${P().minPartidas} partidas de blitz y rápidas: te faltan ${esc(f.faltan)}. ¡Juega más para que tus partidas empiecen a sumar puntos!</div>`:'';
-  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}${top}${nueva}<div class="grid">
+  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div>${top}${nueva}<div class="grid">
    <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
    <div class="card"><span class="tag">${esc(S.cfg.temporadaNombre||'Temporada')}</span><div class="big">${t?fmt(t.pts):0} pts</div><div>${t?`Puesto <b>${t.pos}</b> · racha de ${t.racha} semana${t.racha===1?'':'s'}`:'–'}</div></div>
    <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos',f.ptsRetos],['Puzzles',f.ptsPuzzles],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
@@ -532,6 +591,7 @@ function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v)||(v===
 function render(){
   if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='entrenador')renderCoach();
   $('#ft').textContent=S.cfg.temporadaNombre||'';
+  pintarHoy();if(S.yo&&(S.view==='ranking'||S.view==='progreso'))cargarHoy();
 }
 
 // ---- eventos
