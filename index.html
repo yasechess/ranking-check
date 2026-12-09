@@ -119,6 +119,8 @@ a.join{background:var(--gold);color:#1a1300;font-weight:900;text-decoration:none
 .badge.on{opacity:1;filter:none;border:1.5px solid var(--gold);background:linear-gradient(135deg,rgba(245,183,0,.12),transparent 70%)}
 .badge .bi{font-size:28px;line-height:1.1}.badge small{color:var(--mute);font-size:12px;line-height:1.3}
 .mes{display:flex;gap:28px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 18px}
+.cuenta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(245,183,0,.16),transparent);border:1px solid var(--gold);border-radius:16px;padding:12px 18px;margin:0 0 14px}
+.cuenta .dd{font-size:30px;font-weight:900;line-height:1;color:var(--gold)}
 .mesl{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}.modal[hidden]{display:none}
 .mbox{background:var(--card);border-radius:20px;padding:20px;max-width:440px;width:100%;max-height:94vh;overflow:auto;position:relative;display:flex;flex-direction:column;gap:12px}
@@ -169,7 +171,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
       <h1 id="hTitle">Ranking de la semana</h1>
       <p class="sub" id="hSub">Retos, puzzles, partidas y torneos del equipo en Lichess.</p>
       <div class="ctrl">
-        <div class="seg"><button id="mSem" class="on" aria-pressed="true">Semana</button><button id="mTemp" aria-pressed="false">Temporada</button></div>
+        <div class="seg"><button id="mSem" class="on" aria-pressed="true">Semana</button><button id="mMes" aria-pressed="false">Mes 🎁</button><button id="mTemp" aria-pressed="false">Temporada</button></div>
         <div class="seg"><button id="wPrev" aria-label="Semana anterior">‹</button><span class="wk" id="wLbl">…</span><button id="wNext" aria-label="Semana siguiente">›</button></div>
       </div>
       <div class="kpis" id="kpis"></div>
@@ -371,7 +373,11 @@ const todos=d=>d&&Array.isArray(d.filas)?d.filas.concat(cerosDe(d)):[];
 function prevPos(){const p=resOf(wkShift(S.sel,-1));const m={};if(p&&p.filas){let pos=0;p.filas.forEach((f,i)=>{if(i===0||f[1]!==p.filas[i-1][1])pos=i+1;m[String(f[0]).toLowerCase()]=pos})}return m}
 function temporada(){
   const ini=S.cfg.temporadaInicio||'0000-W00';
-  const weeks=Object.keys(S.res).filter(w=>w>=ini&&w<=S.sel).sort();
+  return acumula(Object.keys(S.res).filter(w=>w>=ini&&w<=S.sel).sort());
+}
+// ranking del mes del premio: suma las semanas cuyo domingo cae en ese mes; se reinicia cada mes
+function rankMes(k){return acumula(Object.keys(S.res).filter(w=>mesDe(w)===k&&w<=NOW).sort())}
+function acumula(weeks){
   const m={};
   weeks.forEach(w=>{(S.res[w].filas||[]).forEach(f=>{const k=String(f[0]).toLowerCase();const o=m[k]||(m[k]={nick:f[0],pts:0,act:0,mejor:0,retosOk:0,partidas:0,puzzles:0,torneos:0,hist:{}});o.nick=f[0];o.pts+=f[1]||0;if(f[1]>0)o.act++;o.mejor=Math.max(o.mejor,f[1]||0);o.retosOk+=f[3]||0;o.partidas+=f[4]||0;o.puzzles+=f[5]||0;o.torneos+=f[6]||0;o.hist[w]=f[1]||0})});
   const arr=Object.values(m);
@@ -403,8 +409,7 @@ function kpis(items){$('#kpis').innerHTML=items.map(([v,l])=>`<div class="kpi"><
 
 function renderRanking(){
   const sem=S.modo==='semana';
-  $('#mSem').classList.toggle('on',sem);$('#mTemp').classList.toggle('on',!sem);
-  $('#mSem').setAttribute('aria-pressed',sem);$('#mTemp').setAttribute('aria-pressed',!sem);
+  [['#mSem','semana'],['#mMes','mes'],['#mTemp','temporada']].forEach(([b,m])=>{$(b).classList.toggle('on',S.modo===m);$(b).setAttribute('aria-pressed',S.modo===m)});
   $('#wLbl').textContent=`Semana ${wkNum(S.sel)} · ${wkRange(S.sel)}`;
   $('#wNext').disabled=S.sel>=NOW;
   const q=S.q.trim().toLowerCase();
@@ -428,14 +433,18 @@ function renderRanking(){
       return `<tr class="row${isMe(f.nick)?' me':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${S.open===k}"><td class="pos">${f.pos}${mv}</td><td class="nick">${f.title?`<span class="ttl">${esc(f.title)}</span>`:''}${quien(f)}${icoNick(f.nick)}</td><td>${c!=null?`<div class="pct"><div class="bar"><i style="width:${Math.max(0,Math.min(100,c))}%"></i></div><span class="small num" style="font-weight:800">${c}%</span>${c===100?'<span class="elite">Elite</span>':''}</div>`:'<span class="mute small">–</span>'}</td><td class="num ptsc">${fmt(f.pts)}</td><td class="num hide-s">${fmt(f.puzzles?.ok)} ${acTag(f.puzzles?.ok,f.puzzles?.fallos)}</td><td class="num hide-s">${p.total?`${p.g}-${p.t}-${p.p}`:'0'}</td><td class="num hide-s">${(f.torneos||[]).length}</td></tr>${S.open===k?`<tr class="det"><td colspan="7">${detalle(f,rs)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<div class="note mute">Nadie ha sumado puntos todavía esta semana.</div>')+(zeros.length?`<details class="zero"${q?' open':''}><summary>Sin puntos esta semana (${zeros.length})</summary><div>${zeros.map(f=>`<span class="chip"${isMe(f.nick)?' style="background:var(--gold);color:#1a1300"':''}>${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div></details>`:'');
     $('#upd').textContent=d&&d.actualizado?`Actualizado el ${new Date(d.actualizado).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})}. Toca un alumno para ver el detalle de sus puntos.`:'';
   } else {
-    const {weeks,arr}=temporada();
-    $('#hTitle').textContent=S.cfg.temporadaNombre||'Ranking de la temporada';
-    $('#hSub').textContent=weeks.length?`Suma de ${weeks.length} semana${weeks.length>1?'s':''}, hasta la semana ${wkNum(S.sel)}.`:'La temporada aún no tiene semanas con resultados.';
+    const esMes=S.modo==='mes',km=mesDe(S.sel);
+    const {weeks,arr}=esMes?rankMes(km):temporada();
+    if(esMes){const f=finMes(km);$('#hTitle').textContent='Ranking del mes · '+mesNom(km);
+      $('#hSub').textContent=`Los puntos de cada semana se suman hasta el domingo ${f.getUTCDate()} de ${MESL[f.getUTCMonth()]}. Los 3 primeros ganan una clase o actividad especial. Luego se reinicia a cero.`;
+      $('#wLbl').textContent=mesNom(km)+` · ${weeks.length} semana${weeks.length===1?'':'s'}`}
+    else{$('#hTitle').textContent=S.cfg.temporadaNombre||'Ranking de la temporada';
+    $('#hSub').textContent=weeks.length?`Suma de ${weeks.length} semana${weeks.length>1?'s':''}, hasta la semana ${wkNum(S.sel)}.`:'La temporada aún no tiene semanas con resultados.';}
     podium(arr.slice(0,3));
     kpis([[fmt(arr.filter(o=>o.pts>0).length),'alumnos con puntos'],[fmt(arr.reduce((a,o)=>a+o.partidas,0)),'partidas jugadas'],[fmt(arr.reduce((a,o)=>a+o.puzzles,0)),'puzzles resueltos'],[fmt(arr.reduce((a,o)=>a+o.retosOk,0)),'retos completados']]);
-    $('#tblTitle').textContent='Clasificación de la temporada';
+    $('#tblTitle').textContent=esMes?'Clasificación del mes':'Clasificación de la temporada';
     const rows=arr.filter(o=>busca(o.nick,q));
-    $('#tbl').innerHTML=rows.length?`<div class="scroll"><table><thead><tr><th>#</th><th>Alumno</th><th class="num">Puntos</th><th class="num">Racha</th><th class="num hide-s">Semanas activas</th><th class="num hide-s">Mejor semana</th><th class="num hide-s">Retos completados</th></tr></thead><tbody>${rows.map(o=>`<tr class="${isMe(o.nick)?'me':''}"><td class="pos">${o.pos}</td><td class="nick">${quien(o)}</td><td class="num ptsc">${fmt(o.pts)}</td><td class="num">${o.racha?o.racha+' sem.':'–'}</td><td class="num hide-s">${o.act}</td><td class="num hide-s">${fmt(o.mejor)}</td><td class="num hide-s">${o.retosOk}</td></tr>`).join('')}</tbody></table></div>`:`<div class="note mute">${arr.length?'Ningún alumno coincide con la búsqueda.':'Sin datos todavía.'}</div>`;
+    $('#tbl').innerHTML=rows.length?`<div class="scroll"><table><thead><tr><th>#</th><th>Alumno</th><th class="num">Puntos</th><th class="num">Racha</th><th class="num hide-s">Semanas activas</th><th class="num hide-s">Mejor semana</th><th class="num hide-s">Retos completados</th></tr></thead><tbody>${rows.map(o=>`<tr class="${isMe(o.nick)?'me':''}"><td class="pos">${o.pos}</td><td class="nick">${quien(o)}</td><td class="num ptsc">${fmt(o.pts)}</td><td class="num">${o.racha?o.racha+' sem.':'–'}</td><td class="num hide-s">${o.act}</td><td class="num hide-s">${fmt(o.mejor)}</td><td class="num hide-s">${o.retosOk}</td></tr>`).join('')}</tbody></table></div>`:`<div class="note mute">${arr.length?'Ningún alumno coincide con la búsqueda.':esMes?'El mes acaba de empezar: aún nadie suma puntos.':'Sin datos todavía.'}</div>`;
     $('#upd').textContent='Racha: semanas seguidas con puntos.';
   }
 }
@@ -546,6 +555,13 @@ function campeonesMes(){
   return Object.keys(m).sort().map(k=>({mes:k,top:Object.values(m[k]).sort((a,b)=>b.pts-a.pts).slice(0,3)}));
 }
 const mesActual=()=>mesDe(NOW);
+// cuenta atrás hasta el cierre del mes del premio (fin del domingo, hora UTC)
+function faltaMes(){const fin=finMes(mesActual()).getTime()+864e5,ms=Math.max(0,fin-Date.now());return {ms,d:Math.floor(ms/864e5),h:Math.floor(ms%864e5/36e5),fin:new Date(fin-864e5)}}
+function cuentaMes(){const {d,h,fin}=faltaMes(),k=mesActual();
+  const t=d>=1?`${d} día${d===1?'':'s'}${h?` y ${h} h`:''}`:`${h} h`;
+  return `<div class="cuenta"><span style="font-size:26px">⏳</span><div><div class="dd">${t}</div><div class="small" style="font-weight:700">para cerrar el mes del premio (${esc(mesNom(k))}, domingo ${fin.getUTCDate()} de ${MESL[fin.getUTCMonth()]})</div></div><div class="small mute" style="flex:1;min-width:200px">Los puntos se suman todo el mes. Al cerrarse, el top 3 gana una clase o actividad especial y el contador vuelve a cero. El reto Elite sigue siendo semanal.</div>${S.modo!=='mes'?'<button class="gold" onclick="verMes()">Ver ranking del mes</button>':''}</div>`}
+function verMes(){S.modo='mes';S.sel=NOW;if(location.hash!=='#ranking')location.hash='#ranking';render()}
+Object.assign(window,{verMes});
 // último domingo del mes (cierre del premio mensual)
 const finMes=k=>{const [y,m]=k.split('-').map(Number);const d=new Date(Date.UTC(y,m,0));d.setUTCDate(d.getUTCDate()-d.getUTCDay());return d};
 function rachaDe(nick){const ws=semanasTodas().filter(w=>w<=NOW);let r=0,max=0,cur=0;
@@ -587,12 +603,14 @@ function pintarBadges(nick){
    <div class="badges">${b.map(x=>`<div class="badge${x.n?' on':''}" title="${esc(x.desc)}"><span class="bi">${x.ico}</span><b>${esc(x.nom)}${x.n>1?` ×${x.n}`:''}</b><small>${esc(x.desc)}</small></div>`).join('')}</div></div>`;
 }
 function pintarMes(){
-  const el=$('#mesBox');if(!el)return;if(S.modo!=='semana'){el.innerHTML='';return}
+  const el=$('#mesBox');if(!el)return;if(S.modo==='temporada'){el.innerHTML='';return}
   const cs=campeonesMes(),act=cs.find(c=>c.mes===mesActual()),prev=cs.filter(c=>c.mes<mesActual()).pop();
-  if(!act&&!prev){el.innerHTML='';return}
+  const cd=cuentaMes();
+  if(S.modo==='mes'){el.innerHTML=cd;return}
+  if(!act&&!prev){el.innerHTML=cd;return}
   const med=['🥇','🥈','🥉'];
   const fin=finMes(mesActual());
-  el.innerHTML=`<div class="mes">${act&&act.top.length?`<div><span class="tag">🎁 Top 3 de ${esc(mesNom(act.mes))} · premio: una clase o actividad especial</span><div class="mesl">${act.top.map((o,i)=>`<span>${med[i]} <b>${esc(nombre(o.nick)||o.nick)}</b> ${fmt(o.pts)}</span>`).join('')}</div><div class="small mute" style="margin-top:4px">Se cierra el domingo ${fin.getUTCDate()} de ${MESL[fin.getUTCMonth()]} y los premiados se anuncian el día 1.</div></div>`:''}
+  el.innerHTML=cd+`<div class="mes">${act&&act.top.length?`<div><span class="tag">🎁 Top 3 de ${esc(mesNom(act.mes))} · premio: una clase o actividad especial</span><div class="mesl">${act.top.map((o,i)=>`<span>${med[i]} <b>${esc(nombre(o.nick)||o.nick)}</b> ${fmt(o.pts)}</span>`).join('')}</div><div class="small mute" style="margin-top:4px">Se cierra el domingo ${fin.getUTCDate()} de ${MESL[fin.getUTCMonth()]} y los premiados se anuncian el día 1.</div></div>`:''}
    ${prev&&prev.top[0]?`<div><span class="tag">🏆 Premiados de ${esc(mesNom(prev.mes))}</span><div class="mesl">${prev.top.map((o,i)=>`<span>${med[i]} <b>${esc(nombre(o.nick)||o.nick)}</b> ${fmt(o.pts)}</span>`).join('')}</div></div>`:''}</div>`;
 }
 
@@ -703,7 +721,7 @@ function renderMe(){
   const nueva=f&&f.faltan?`<div class="note warn" style="margin-bottom:16px">Tu cuenta tiene menos de ${P().minPartidas} partidas de blitz y rápidas: te faltan ${esc(f.faltan)}. ¡Juega más para que tus partidas empiecen a sumar puntos!</div>`:'';
   box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div><div id="mePz"></div>${top}${f?`<div style="margin:-4px 0 16px"><button class="gold" onclick="abrirTarjeta('${esc(f.nick)}')">📸 Compartir mi semana</button></div>`:''}${nueva}<div class="grid">
    <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
-   <div class="card"><span class="tag">${esc(S.cfg.temporadaNombre||'Temporada')}</span><div class="big">${t?fmt(t.pts):0} pts</div><div>${t?`Puesto <b>${t.pos}</b> · racha de ${t.racha} semana${t.racha===1?'':'s'}`:'–'}</div></div>
+   ${(()=>{const mm=rankMes(mesActual()).arr.find(o=>isMe(o.nick)),fm=faltaMes();return `<div class="card" style="border-color:var(--gold)"><span class="tag">🎁 Mes de ${esc(mesNom(mesActual()))}</span><div class="big">${mm?fmt(mm.pts):0} pts</div><div>${mm&&mm.pts>0?`Puesto <b>${mm.pos}</b>${mm.pos<=3?' · ¡en zona de premio!':''}`:'Aún sin puntos este mes'} · quedan ${fm.d} día${fm.d===1?'':'s'}</div><div class="small mute">${t?`Temporada: ${fmt(t.pts)} pts, puesto ${t.pos} · racha ${t.racha} sem.`:''}</div></div>`})()}
    <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos extra',f.ptsRetos],['Puzzles',(f.ptsPuzzles||0)+(f.ptsAcierto||0)],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
   </div>
   <div class="split" style="margin-top:16px">
@@ -726,7 +744,7 @@ function renderRules(){
    ['Subir rating',`Cuanto más subes de rating en la semana (sumando blitz, rápidas y clásicas), más puntos: ${[...p.ratingTramos].reverse().map(x=>'+'+x[0]+' → <b>'+x[1]+'</b>').join(', ')}.`],
    ['Torneos de Lichess',`Los buenos resultados en cualquier torneo de Lichess suman: 1º <b>${p.torneoLichessPodio[0]}</b>, 2º <b>${p.torneoLichessPodio[1]}</b>, 3º <b>${p.torneoLichessPodio[2]}</b>; top ${p.torneoLichessPct.map(x=>x[0]+'% '+x[1]).join(', top ')}. Hasta ${p.topeTorneosLichess} a la semana.`],
    ['Torneos del equipo y ligas',`También cuentan las Team Battles de liga (Lichess Liga, Mega Team Battle…) en las que juega Check!. Si el equipo queda en el top ${(p.bonoEquipoLiga||[]).map(x=>x[0]+'% (+'+x[1]+')').join(', ')}, cada jugador que puntuó gana ese bono. <b>${p.torneoParticipar}</b> por jugar cada torneo, más tus puntos del torneo (arena: tu puntuación; suizo: ${p.puntoSuizo} por punto), hasta ${p.topeArena} por torneo. Podio entre alumnos de Check!: +${p.podio.join(' / +')}.`],
-   ['🎁 Premios del mes',`Los <b>3 alumnos con más puntos de cada mes</b> ganan una clase o actividad especial. Cuentan las semanas que terminan (domingo) dentro de ese mes. El día 1 de cada mes se anuncian los 3 premiados en el ranking y en Skool.`],
+   ['🎁 Premios del mes',`Los <b>3 alumnos con más puntos de cada mes</b> ganan una clase o actividad especial. Los puntos se acumulan todo el mes (pestaña <b>Mes 🎁</b>, con cuenta atrás) y luego se reinician a cero. Cuentan las semanas que terminan (domingo) dentro de ese mes. El reto Elite sigue siendo semanal. El día 1 de cada mes se anuncian los 3 premiados en el ranking y en Skool.`],
    ['Temporada','Los puntos de cada semana se suman en la clasificación de la temporada. La racha cuenta las semanas seguidas con puntos.'],
    ['Juego limpio','Si Lichess cierra una cuenta por juego sucio, desaparece del ranking. Las partidas casuales, de variantes y ultrabala no cuentan.']];
   $('#rules').innerHTML=R.map(([h,t])=>`<div class="card"><h3>${h}</h3><div>${t}</div></div>`).join('');
@@ -892,7 +910,7 @@ function render(){
 }
 
 // ---- eventos
-$('#mSem').onclick=()=>{S.modo='semana';render()};$('#mTemp').onclick=()=>{S.modo='temporada';render()};
+$('#mSem').onclick=()=>{S.modo='semana';render()};$('#mMes').onclick=()=>{S.modo='mes';S.sel=NOW;render()};$('#mTemp').onclick=()=>{S.modo='temporada';render()};
 $('#wPrev').onclick=()=>{S.sel=wkShift(S.sel,-1);S.open=null;watchSem(S.sel);render()};
 $('#wNext').onclick=()=>{if(S.sel<NOW){S.sel=wkShift(S.sel,1);S.open=null;watchSem(S.sel);render()}};
 $('#q').oninput=e=>{S.q=e.target.value;render()};
