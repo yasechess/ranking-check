@@ -422,6 +422,7 @@ function renderMe(){
   const fs=todos(S.sem[NOW]);const f=fs.find(x=>isMe(x.nick));
   const {weeks,arr}=(()=>{const s=S.sel;S.sel=NOW;const t=temporada();S.sel=s;return t})();
   const t=arr.find(o=>isMe(o.nick));
+  if(!f&&!t&&(S.cfg.excluidos||[]).some(n=>String(n).toLowerCase()===S.yo.toLowerCase())){box.innerHTML=`<div class="note"><b>${esc(S.yo)}</b> está fuera del ranking porque es cuenta de entrenador.</div>`;return}
   if(!f&&!t){box.innerHTML=`<div class="note">No encontramos a <b>${esc(S.yo)}</b> en el ranking. Únete al equipo de Check! en Lichess${S.cfg.equipo?` (<a href="https://lichess.org/team/${encodeURIComponent(S.cfg.equipo)}" target="_blank" rel="noopener">lichess.org/team/${esc(S.cfg.equipo)}</a>)`:''} y aparecerás en la siguiente actualización.</div>`;return}
   if(f&&f.estado!=='ok'){box.innerHTML=`<div class="note warn">No encontramos la cuenta ${esc(f.nick)} en Lichess. Revisa que el nick esté bien escrito.</div>`;return}
   const rs=retosSemana(NOW),last=weeks.slice(-10),mx=Math.max(1,...last.map(w=>t?.hist[w]||0));
