@@ -844,6 +844,23 @@ async function cargarElite(force){
 const AV={res:null,cargando:false};
 async function cargarAvisos(force){if(AV.cargando||(!force&&AV.res))return;AV.cargando=true;try{AV.res=await eliteApi('GET','/avisos')}catch(e){AV.res={error:e.message}}AV.cargando=false;pintarAcceso()}
 async function enviarAvisosYa(){if(!confirm('¿Enviar ahora el mensaje de Lichess a los alumnos pendientes de la lista?'))return;try{const r=await eliteApi('POST','/avisos/enviar');flash(r.error||`Enviados: ${r.enviados.length}${r.fallidos?.length?` · fallaron ${r.fallidos.length}`:''}`);cargarAvisos(true)}catch(e){flash(e.message)}}
+// mensaje manual a una lista de alumnos (solo entrenador)
+function mensajesHTML(){return `<div class="card" style="margin-top:16px"><h3>✉️ Mensaje a una lista de alumnos</h3>
+  <p class="small mute">Se envía como mensaje privado de Lichess desde tu cuenta, en tandas de 35 (unos 50 segundos por tanda). Si se corta, pulsa otra vez: no repite a quien ya lo recibió. Puedes escribir {nick} y se cambia por el nick de cada uno.</p>
+  <label class="small">Nicks (uno por línea)<textarea id="mNicks" rows="6" style="width:100%" oninput="sessionStorage.setItem('mNicks',this.value)">${esc(sessionStorage.getItem('mNicks')||'')}</textarea></label>
+  <label class="small">Mensaje<textarea id="mTexto" rows="7" style="width:100%" oninput="sessionStorage.setItem('mTexto',this.value)">${esc(sessionStorage.getItem('mTexto')||'')}</textarea></label>
+  <div class="ctrl"><button class="gold" id="mEnviar" onclick="enviarMensajesYa()">Enviar mensajes</button><span class="small" id="mEstado"></span></div></div>`}
+async function enviarMensajesYa(){
+  const nicks=[...new Set($('#mNicks').value.split(/[\s,;]+/).map(x=>x.trim().replace(/^@/,'')).filter(x=>/^[A-Za-z0-9_-]{2,30}$/.test(x)))],texto=$('#mTexto').value.trim();
+  if(!nicks.length||texto.length<10){flash('Faltan nicks o el mensaje');return}
+  if(!confirm(`¿Enviar este mensaje de Lichess a ${nicks.length} jugadores?`))return;
+  const campana='m'+(texto.length+'-'+[...texto].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)).slice(0,30);
+  const b=$('#mEnviar'),st=$('#mEstado');b.disabled=true;let env=0,fal=0;
+  try{for(let i=0;i<30;i++){st.textContent=`Enviando… ${env} enviados`;const r=await eliteApi('POST','/mensajes',{campana,texto,nicks});if(r.error)throw new Error(r.error);env+=r.enviados.length;fal+=r.fallidos.length;if(!r.pendientes)break;if(r.fallidos.some(f=>f.status===429)){st.textContent=`Lichess pidió una pausa. Enviados ${env}. Pulsa otra vez en unos minutos.`;b.disabled=false;return}}
+    st.textContent=`Listo: ${env} enviados${fal?`, ${fal} no se pudieron enviar (cuenta cerrada o que no acepta mensajes)`:''}.`}
+  catch(e){st.textContent='Error: '+e.message+'. Si el panel no tiene esta función, falta actualizar el Worker.'}
+  b.disabled=false}
+Object.assign(window,{enviarMensajesYa});
 function avisosHTML(){const a=AV.res;if(!a)return '<p class="small mute">Cargando avisos…</p>';if(a.error)return `<p class="small mute">${esc(a.error)}</p>`;
   const pend=a.lista.filter(x=>!x.enviado);
   return `<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3>Aviso del viernes por Lichess ${a.activo?'<span style="color:var(--ok)">· activo</span>':'<span class="warn">· falta activarlo</span>'}</h3>
@@ -863,7 +880,7 @@ function pintarAcceso(){
   if(r.admin){
     const act=r.link?`Link publicado: <a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link)}</a>`:'Todavía no hay link para esta semana.';
     el.innerHTML=caja('win','🛠️','Panel del entrenador · link de la clase Elite',`${act}<br><span class="small mute">Lo ven solo los ${r.ganadores.length} ganadores de la semana ${wkNum(r.semana)} (${esc(r.ganadores.join(', ')||'ninguno todavía')}). El lunes deja de mostrarse solo.</span>
-      <form onsubmit="guardarLink(event)" class="ctrl" style="margin-top:12px"><input id="eLink" type="url" required placeholder="Pega aquí el link de Zoom / Meet / Skool" value="${esc(r.link||'')}" aria-label="Link de la clase Elite"><button class="gold" type="submit">Publicar link</button>${r.link?'<button type="button" class="ghost" onclick="borrarLink()">Borrar</button>':''}</form>${avisosHTML()}`);
+      <form onsubmit="guardarLink(event)" class="ctrl" style="margin-top:12px"><input id="eLink" type="url" required placeholder="Pega aquí el link de Zoom / Meet / Skool" value="${esc(r.link||'')}" aria-label="Link de la clase Elite"><button class="gold" type="submit">Publicar link</button>${r.link?'<button type="button" class="ghost" onclick="borrarLink()">Borrar</button>':''}</form>${avisosHTML()}${mensajesHTML()}`);
     cargarAvisos();return}
   if(r.gano&&r.link){el.innerHTML=caja('win','🏆','¡Completaste el reto! Esta es tu clase Elite',`Clase con Yuri González este domingo. El link es solo para ti: no lo compartas.`,`<a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">Entrar a la clase</a>`);return}
   if(r.gano){el.innerHTML=caja('win','🏆','¡Completaste el reto!','Tienes tu lugar en la clase Elite. El link aparecerá aquí el domingo por la mañana: vuelve a entrar a esta página.',`<button class="ghost" onclick="cargarElite(true)">Actualizar</button>`);return}
