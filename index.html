@@ -551,7 +551,7 @@ function pintarHoy(){
 
 // ---- extras: insignias, campeón del mes, tarjeta para compartir, resumen para Skool, CTA
 const SKOOL='https://www.skool.com/check-2850/about';
-const WEB='https://yasechess.github.io/ranking-check/';
+const WEB=location.origin+location.pathname.replace(/index\.html$/,'');  // vale para academiacheck.com y para github.io
 const MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const mesDe=w=>{const t=new Date(wkStart(w).getTime()+6*864e5);return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}`};
 const mesNom=k=>{const [y,m]=k.split('-').map(Number);return MESL[m-1]+' '+y};
@@ -662,7 +662,7 @@ async function tarjetaResumen(w){
   if(g.length>12)txt(c,`y ${g.length-12} más`,W/2,885+4*50,30,'#bcd0c5',600);
   const st=[[fmt(fs.length),'alumnos activos'],[fmt(fs.reduce((a,f)=>a+(f.partidas?.total||0),0)),'partidas'],[fmt(fs.reduce((a,f)=>a+(f.puzzles?.ok||0),0)),'puzzles bien']];
   st.forEach(([v,l],i)=>{const x=W/6+i*W/3;txt(c,v,x,1170,60,'#f1ede2');txt(c,l,x,1215,28,'#bcd0c5',600)});
-  txt(c,'Mira tu progreso: yasechess.github.io/ranking-check',W/2,1290,30,'#f5b700',800);
+  txt(c,'Mira tu progreso: '+WEB.replace(/^https?:\/\//,'').replace(/\/$/,''),W/2,1290,30,'#f5b700',800);
   return cv;
 }
 function modal(html){let m=$('#modal');if(!m){m=document.createElement('div');m.id='modal';m.className='modal';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-x]'))m.hidden=true})}m.innerHTML=`<div class="mbox"><button class="ghost mx" data-x aria-label="Cerrar">✕</button>${html}</div>`;m.hidden=false;return m}
