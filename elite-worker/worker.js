@@ -11,8 +11,9 @@
 // Cron (viernes): envía por mensaje privado de Lichess un aviso a quien va entre 60% y 99% del reto.
 //   Necesita el secreto LICHESS_TOKEN (token de YasseQuesada con permiso msg:write).
 
-const SITE = 'https://yasechess.github.io/ranking-check/';
-const ORIGINS = ['https://yasechess.github.io'];
+const SITE = 'https://academiacheck.com/';                 // links que reciben los alumnos
+const DATA = 'https://yasechess.github.io/ranking-check/'; // datos de la web (GitHub redirige al dominio si ya está conectado)
+const ORIGINS = ['https://academiacheck.com', 'https://www.academiacheck.com', 'https://yasechess.github.io'];
 const ADMINS = ['yassequesada']; // ids de Lichess en minúscula
 
 function wkId(d) {
@@ -113,10 +114,10 @@ async function quienEs(req) {
 
 async function datosSemana(semana) {
   const bust = `v=${Math.floor(Date.now() / 60000)}`;
-  const ind = await fetch(`${SITE}data/indice.json?${bust}`, { cf: { cacheTtl: 60 } }).then(r => (r.ok ? r.json() : null));
+  const ind = await fetch(`${DATA}data/indice.json?${bust}`, { cf: { cacheTtl: 60 } }).then(r => (r.ok ? r.json() : null));
   const ent = ind && ind.semanas && ind.semanas[semana];
   if (!ent || !ent.sem) return { ganadores: [], filas: [], ceros: [] };
-  const url = SITE + ent.sem.replace(/^\/+/, '');
+  const url = DATA + ent.sem.replace(/^\/+/, '');
   const d = await fetch(url, { cf: { cacheTtl: 60 } }).then(r => (r.ok ? r.json() : null));
   return d || { ganadores: [], filas: [], ceros: [] };
 }
@@ -124,7 +125,7 @@ async function datosSemana(semana) {
 const AVISO_MIN = 60, AVISO_MAX_POR_ENVIO = 40;
 
 async function nombresWeb() {
-  const c = await fetch(`${SITE}data/config.json?v=${Math.floor(Date.now() / 60000)}`).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const c = await fetch(`${DATA}data/config.json?v=${Math.floor(Date.now() / 60000)}`).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   return (c && c.nombres) || {};
 }
 

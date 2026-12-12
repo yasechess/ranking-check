@@ -5,7 +5,7 @@
 2. Menú **Payment Links → + New** (o "Crear enlace de pago").
    - Producto nuevo: **Análisis de mi juego · Check!** · precio **4.99 USD** · pago único.
    - Pestaña **After payment** ("Después del pago"): elige **Don't show confirmation page / Redirect customers to your website** y pega:
-     `https://yasechess.github.io/ranking-check/?pago=ok#analisis`
+     `https://academiacheck.com/?pago=ok#analisis`
    - Crear el enlace. Copia el link (empieza por `https://buy.stripe.com/`) y pásamelo en el chat.
 3. Menú **Developers → Webhooks → + Add endpoint** (en la versión nueva: "Event destinations → Add destination → Webhook endpoint").
    - URL: `https://check-elite1.yasechess.workers.dev/stripe/webhook`
