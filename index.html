@@ -121,6 +121,7 @@ a.join{background:var(--gold);color:#1a1300;font-weight:900;text-decoration:none
 .mes{display:flex;gap:28px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 18px}
 .cuenta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(245,183,0,.16),transparent);border:1px solid var(--gold);border-radius:16px;padding:12px 18px;margin:0 0 14px}
 .cuenta .dd{font-size:30px;font-weight:900;line-height:1;color:var(--gold)}
+.mini{padding:1px 8px!important;font-size:11px!important;margin-left:6px;vertical-align:middle}
 .noal{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:700;color:var(--mute,#777);text-decoration:none;vertical-align:middle}
 .mesl{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}.modal[hidden]{display:none}
@@ -435,7 +436,7 @@ function renderRanking(){
       const k=f.nick.toLowerCase(),before=pp[k];let mv='';
       if(before&&S.sel!==undefined){const dlt=before-f.pos;if(dlt>0)mv=`<span class="mv up" title="Sube ${dlt}">▲${dlt}</span>`;else if(dlt<0)mv=`<span class="mv dn" title="Baja ${-dlt}">▼${-dlt}</span>`}
       const p=f.partidas||{},c=f.cumplimiento;
-      return `<tr class="row${isMe(f.nick)?' me':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${S.open===k}"><td class="pos">${f.pos}${mv}</td><td class="nick">${f.title?`<span class="ttl">${esc(f.title)}</span>`:''}${quien(f)}${icoNick(f.nick)}${tagNo(f.nick)}</td><td>${c!=null?`<div class="pct"><div class="bar"><i style="width:${Math.max(0,Math.min(100,c))}%"></i></div><span class="small num" style="font-weight:800">${c}%</span>${c===100?'<span class="elite">Elite</span>':''}</div>`:'<span class="mute small">–</span>'}</td><td class="num ptsc">${fmt(f.pts)}</td><td class="num hide-s">${fmt(f.puzzles?.ok)} ${acTag(f.puzzles?.ok,f.puzzles?.fallos)}</td><td class="num hide-s">${p.total?`${p.g}-${p.t}-${p.p}`:'0'}</td><td class="num hide-s">${(f.torneos||[]).length}</td></tr>${S.open===k?`<tr class="det"><td colspan="7">${detalle(f,rs)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<div class="note mute">Nadie ha sumado puntos todavía esta semana.</div>')+(zeros.length?`<details class="zero"${q?' open':''}><summary>Sin puntos esta semana (${zeros.length})</summary><div>${zeros.map(f=>`<span class="chip"${isMe(f.nick)?' style="background:var(--gold);color:#1a1300"':''}>${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div></details>`:'');
+      return `<tr class="row${isMe(f.nick)?' me':''}" data-k="${esc(k)}" tabindex="0" aria-expanded="${S.open===k}"><td class="pos">${f.pos}${mv}</td><td class="nick">${f.title?`<span class="ttl">${esc(f.title)}</span>`:''}${quien(f)}${icoNick(f.nick)}${tagNo(f.nick)}${f.cumplimiento!==100?tagManual(f.nick):''}${btnElite(f)}</td><td>${c!=null?`<div class="pct"><div class="bar"><i style="width:${Math.max(0,Math.min(100,c))}%"></i></div><span class="small num" style="font-weight:800">${c}%</span>${c===100?'<span class="elite">Elite</span>':''}</div>`:'<span class="mute small">–</span>'}</td><td class="num ptsc">${fmt(f.pts)}</td><td class="num hide-s">${fmt(f.puzzles?.ok)} ${acTag(f.puzzles?.ok,f.puzzles?.fallos)}</td><td class="num hide-s">${p.total?`${p.g}-${p.t}-${p.p}`:'0'}</td><td class="num hide-s">${(f.torneos||[]).length}</td></tr>${S.open===k?`<tr class="det"><td colspan="7">${detalle(f,rs)}</td></tr>`:''}`}).join('')}</tbody></table></div>`:'<div class="note mute">Nadie ha sumado puntos todavía esta semana.</div>')+(zeros.length?`<details class="zero"${q?' open':''}><summary>Sin puntos esta semana (${zeros.length})</summary><div>${zeros.map(f=>`<span class="chip"${isMe(f.nick)?' style="background:var(--gold);color:#1a1300"':''}>${esc(nombre(f.nick)||f.nick)}${tagManual(f.nick)}${btnElite(f)}</span>`).join('')}</div></details>`:'');
     $('#upd').textContent=d&&d.actualizado?`Actualizado el ${new Date(d.actualizado).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})}. La tabla se actualiza dos veces al día (1:45 PM y 11:40 PM, hora de Chicago); tus metas de hoy se leen en vivo. Toca un alumno para ver el detalle.`:'';
   } else {
     const esMes=S.modo==='mes',km=mesDe(S.sel);
@@ -808,6 +809,15 @@ function ganadoresDe(d){if(!d)return[];const fs=(d.filas||[]).filter(f=>f.estado
 const ELITE_API='https://check-elite1.yasechess.workers.dev';  // URL del Worker de Cloudflare, p. ej. https://check-elite.TU-USUARIO.workers.dev
 const LI_CLIENT='check-academy-ranking';
 const EL={res:null,cargando:false,err:'',t:0};
+// Clase Elite a mano: el entrenador añade alumnos (p. ej. por torneos presenciales). Lista pública de nicks de esta semana.
+const MAN={lista:[],ok:false};
+const esAdmin=()=>!!(EL.res&&EL.res.admin);
+const enManual=n=>MAN.lista.some(x=>x.toLowerCase()===String(n).toLowerCase());
+async function cargarManuales(){if(!ELITE_API)return;try{const r=await fetch(ELITE_API.replace(/\/+$/,'')+'/elite/manuales').then(r=>r.json());MAN.lista=Array.isArray(r.manuales)?r.manuales:[];MAN.ok=true;render()}catch(_){}}
+async function eliteManual(nick,quitar){try{const r=await eliteApi('POST','/elite/manual',{nick,quitar:!!quitar});MAN.lista=r.manuales||[];flash(quitar?`${nick} quitado de la Clase Elite`:`${nick} agregado a la Clase Elite`);render()}catch(e){flash(e.message==='error'||/no encontrado|404/i.test(e.message)?'Falta actualizar el Worker en Cloudflare':e.message)}}
+const btnElite=f=>{if(!esAdmin()||S.sel!==NOW)return '';const n=f.nick;if(f.cumplimiento===100)return '';return enManual(n)?`<button class="ghost mini" onclick="event.stopPropagation();eliteManual('${esc(n)}',true)" title="Quitar de la Clase Elite">✓ Elite · quitar</button>`:`<button class="ghost mini" onclick="event.stopPropagation();eliteManual('${esc(n)}')" title="Agregar a la Clase Elite de este domingo">+ Elite</button>`};
+const tagManual=n=>enManual(n)?'<span class="elite" title="Agregado por el maestro">Elite ★</span>':'';
+Object.assign(window,{eliteManual});
 const tok=()=>{try{return localStorage.getItem('checkTok')||''}catch(_){return ''}};
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const redirUri=()=>location.origin+location.pathname;
@@ -839,7 +849,7 @@ async function eliteApi(method,path,body){
 async function cargarElite(force){
   if(!ELITE_API||!tok()||EL.cargando)return;if(!force&&EL.res&&Date.now()-EL.t<60000)return;
   EL.cargando=true;EL.err='';pintarAcceso();
-  try{EL.res=await eliteApi('GET','/elite');EL.t=Date.now()}catch(e){EL.err=tok()?'No pudimos comprobar tu acceso ahora mismo.':'Tu sesión de Lichess caducó. Vuelve a entrar.'}
+  try{EL.res=await eliteApi('GET','/elite');EL.t=Date.now();if(EL.res&&EL.res.admin){if(Array.isArray(EL.res.manuales))MAN.lista=EL.res.manuales;setTimeout(render,0)}}catch(e){EL.err=tok()?'No pudimos comprobar tu acceso ahora mismo.':'Tu sesión de Lichess caducó. Vuelve a entrar.'}
   EL.cargando=false;pintarAcceso();
 }
 const AV={res:null,cargando:false};
@@ -881,7 +891,9 @@ function pintarAcceso(){
   if(r.admin){
     const act=r.link?`Link publicado: <a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link)}</a>`:'Todavía no hay link para esta semana.';
     el.innerHTML=caja('win','🛠️','Panel del entrenador · link de la clase Elite',`${act}<br><span class="small mute">Lo ven solo los ${r.ganadores.length} ganadores de la semana ${wkNum(r.semana)} (${esc(r.ganadores.join(', ')||'ninguno todavía')}). El lunes deja de mostrarse solo.</span>
-      <form onsubmit="guardarLink(event)" class="ctrl" style="margin-top:12px"><input id="eLink" type="url" required placeholder="Pega aquí el link de Zoom / Meet / Skool" value="${esc(r.link||'')}" aria-label="Link de la clase Elite"><button class="gold" type="submit">Publicar link</button>${r.link?'<button type="button" class="ghost" onclick="borrarLink()">Borrar</button>':''}</form>${avisosHTML()}${mensajesHTML()}`);
+      <form onsubmit="guardarLink(event)" class="ctrl" style="margin-top:12px"><input id="eLink" type="url" required placeholder="Pega aquí el link de Zoom / Meet / Skool" value="${esc(r.link||'')}" aria-label="Link de la clase Elite"><button class="gold" type="submit">Publicar link</button>${r.link?'<button type="button" class="ghost" onclick="borrarLink()">Borrar</button>':''}</form>
+      <form onsubmit="event.preventDefault();const n=$('#eAdd').value.trim();if(n){eliteManual(n);$('#eAdd').value=''}" class="ctrl" style="margin-top:12px"><input id="eAdd" placeholder="Nick de Lichess para agregar a la Clase Elite" aria-label="Agregar alumno a la Clase Elite"><button class="gold" type="submit">Agregar a la Clase Elite</button></form>
+      <p class="small mute">Agregados a mano esta semana: ${MAN.lista.length?MAN.lista.map(esc).join(', '):'ninguno'}. También puedes usar el botón «+ Elite» junto a cada nick en el ranking.</p>${avisosHTML()}${mensajesHTML()}`);
     cargarAvisos();return}
   if(r.gano&&r.link){el.innerHTML=caja('win','🏆','¡Completaste el reto! Esta es tu clase Elite',`Clase con Yuri González este domingo. El link es solo para ti: no lo compartas.`,`<a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">Entrar a la clase</a>`);return}
   if(r.gano){el.innerHTML=caja('win','🏆','¡Completaste el reto!','Tienes tu lugar en la clase Elite. El link aparecerá aquí el domingo por la mañana: vuelve a entrar a esta página.',`<button class="ghost" onclick="cargarElite(true)">Actualizar</button>`);return}
@@ -915,13 +927,13 @@ Object.assign(window,{enviarAvisosYa,cargarPz,liLogin,liSalir,cargarElite,guarda
 
 function renderElite(){
   pintarAcceso();cargarElite();
-  const d=S.sem[NOW],g=ganadoresDe(d),rs=retosSemana(NOW),dom=new Date(wkStart(NOW).getTime()+6*864e5);
+  const d=S.sem[NOW],g=ganadoresDe(d).concat(MAN.lista.filter(n=>!ganadoresDe(d).some(f=>String(f.nick).toLowerCase()===n.toLowerCase())).map(n=>({nick:n,manual:true}))),rs=retosSemana(NOW),dom=new Date(wkStart(NOW).getTime()+6*864e5);
   const fecha=`${dom.getUTCDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][dom.getUTCMonth()]}`;
   $('#eSub').textContent=`Completa el reto semanal al 100% antes del sábado por la noche y entras en la clase Elite del domingo ${fecha}. La lista se actualiza cada noche.`;
   $('#eKpis').innerHTML=[[fmt(g.length),'ganadores esta semana'],[P().metaReto,'puntos de meta'],[d&&d.actualizado?new Date(d.actualizado).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}):'–','última actualización']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   $('#eTit').textContent=g.length?`Ya tienen su lugar (${g.length})`:'Todavía nadie ha completado el reto';
   $('#eNote').textContent=g.length?'Si estás en esta lista, entra con tu cuenta de Lichess arriba y verás el link de la clase el domingo por la mañana.':'¡Sé el primero! Revisa el reto en la pestaña Retos.';
-  $('#eList').innerHTML=g.map(f=>`<div class="card" style="flex-direction:row;align-items:center;gap:14px"><svg width="40" height="40" style="color:var(--gold);flex:none"><use href="#king"/></svg><div><div style="font-weight:900;font-size:18px">${esc(nombre(f.nick)||f.nick)}</div>${nombre(f.nick)?`<div class="small mute">${esc(f.nick)}</div>`:''}<span class="elite" style="margin:4px 0 0">Elite</span></div></div>`).join('');
+  $('#eList').innerHTML=g.map(f=>`<div class="card" style="flex-direction:row;align-items:center;gap:14px"><svg width="40" height="40" style="color:var(--gold);flex:none"><use href="#king"/></svg><div><div style="font-weight:900;font-size:18px">${esc(nombre(f.nick)||f.nick)}</div>${nombre(f.nick)?`<div class="small mute">${esc(f.nick)}</div>`:''}<span class="elite" style="margin:4px 0 0">Elite${f.manual?' ★':''}</span>${f.manual?'<div class="small mute">Invitado por el maestro</div>':''}${f.manual&&esAdmin()?`<button class="ghost mini" style="margin:6px 0 0" onclick="eliteManual('${esc(f.nick)}',true)">Quitar</button>`:''}</div></div>`).join('');
   const fs=(d&&d.filas||[]).filter(f=>f.estado==='ok'&&f.cumplimiento!=null&&f.cumplimiento>=50&&f.cumplimiento<100);
   $('#eCerca').innerHTML=fs.length?`<h3>Les falta poco</h3><div style="margin-top:8px">${fs.map(f=>`<span class="chip">${esc(nombre(f.nick)||f.nick)} · ${esc(f.cumplimiento)}%</span>`).join('')}</div>`:'';
   const pg=ganadoresDe(S.sem[wkShift(NOW,-1)]);
@@ -992,6 +1004,7 @@ async function loadIndex(idx){
     clearTimeout(timer);await loadIndex((idx&&idx.semanas)||{});
   }catch(e){clearTimeout(timer);S.ready=true;S.slow=true;render()}
   route();
+  cargarManuales();if(tok())cargarElite();
 })();
 }
 </script>
