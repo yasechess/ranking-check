@@ -109,7 +109,7 @@ tr.det td{background:var(--soft);padding:16px}
 .acc{border:2px solid var(--line);border-radius:20px;padding:22px;background:var(--card);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .acc.win{border-color:var(--gold);background:linear-gradient(135deg,rgba(245,183,0,.14),transparent 60%),var(--card)}
 .acc .ico{font-size:40px;line-height:1;flex:none}.acc .tx{flex:1;min-width:240px}.acc h3{margin:0 0 6px}
-.acc a.btn,.acc button.gold{display:inline-block;background:var(--gold);color:#1a1300;font-weight:900;padding:12px 20px;border-radius:12px;text-decoration:none;border:0;cursor:pointer;font-size:16px}
+.acc a.btn,.acc button.gold,#anPlan a.btn{display:inline-block;background:var(--gold);color:#1a1300;font-weight:900;padding:12px 20px;border-radius:12px;text-decoration:none;border:0;cursor:pointer;font-size:16px}
 .acc input{flex:1;min-width:220px}
 .hoyCard{margin-bottom:18px}
 a.join{background:var(--gold);color:#1a1300;font-weight:900;text-decoration:none;padding:9px 14px;border-radius:10px;font-size:14px;white-space:nowrap}
@@ -160,7 +160,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <header class="top">
   <a class="logo" href="#ranking"><svg width="26" height="26" style="color:var(--gold)"><use href="#king"/></svg><span>Ranking <b>Check!</b></span></a>
   <nav class="tabs" id="tabs">
-    <a href="#ranking">Ranking</a><a href="#retos">Retos</a><a href="#elite">Clase Elite</a><a href="#progreso">Mi progreso</a><a href="#reglas">Cómo se puntúa</a><a href="#entrenador" id="tabCoach" hidden></a>
+    <a href="#ranking">Ranking</a><a href="#retos">Retos</a><a href="#elite">Clase Elite</a><a href="#progreso">Mi progreso</a><a href="#analisis">Análisis GM</a><a href="#reglas">Cómo se puntúa</a><a href="#entrenador" id="tabCoach" hidden></a>
   </nav>
   <a class="join" href="https://www.skool.com/check-2850/about" target="_blank" rel="noopener">Únete a Check!</a>
 </header>
@@ -228,6 +228,32 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
     <div class="grid" id="eList" style="margin-top:14px"></div>
     <div id="eCerca" style="margin-top:26px"></div>
     <div id="ePrev" style="margin-top:26px"></div>
+  </div></div>
+</section>
+
+<!-- ANÁLISIS DE MI JUEGO (de pago) -->
+<section class="view" id="v-analisis">
+  <div class="hero band"><div class="wrap" style="display:block">
+    <h1>Analiza tu juego con el método del GM Yasser Quesada</h1>
+    <p class="sub" style="max-width:64ch">Reviso tus partidas de Lichess de la apertura al final, jugada por jugada con el motor, y te digo qué haces bien, qué te está costando puntos y cómo entrenarlo. Con un plan de un mes hecho para ti con las clases de Check!.</p>
+    <div class="kpis" style="max-width:820px">
+      <div class="kpi"><b style="font-size:28px">$4.99</b><div class="small">pago único</div></div>
+      <div class="kpi"><b style="font-size:28px">1 + 3</b><div class="small">análisis completo + 3 de seguimiento</div></div>
+      <div class="kpi"><b style="font-size:28px">6 meses</b><div class="small">para usar tus seguimientos</div></div>
+      <div class="kpi"><b style="font-size:28px">&lt; 24 h</b><div class="small">para recibir cada análisis</div></div>
+    </div>
+  </div></div>
+  <div class="band"><div class="wrap">
+    <div id="anAcceso" style="margin-bottom:28px"></div>
+    <div id="anPlan"></div>
+    <h2 style="margin-top:28px">Qué incluye</h2>
+    <div class="grid" style="margin-top:14px">
+      <div class="card"><h3>🔍 Análisis completo</h3><p class="mute">Puntos fuertes, errores que se repiten (con tableros y links a tus partidas), aperturas que juegas mejor y peor, tu estilo y el tipo de posición que más te conviene. Le doy prioridad a tus partidas rápidas y clásicas, donde de verdad se ve tu nivel.</p></div>
+      <div class="card"><h3>🎯 Plan de un mes</h3><p class="mute">Cuatro semanas de entrenamiento con clases de Check! (Sesión de la Semana), libros y tareas concretas, más 20 a 30 minutos diarios de problemas.</p></div>
+      <div class="card"><h3>📈 3 seguimientos comparativos</h3><p class="mute">Cuando quieras dentro de los 6 meses (lo ideal: cada 2 meses), pides tu siguiente análisis y comparo tus partidas y puzzles desde el análisis anterior: qué fases mejoraste, con links a las partidas que lo demuestran.</p></div>
+      <div class="card"><h3>♟️ Para todos los niveles</h3><p class="mute">Necesitas una cuenta de Lichess con partidas oficiales (rated). Cuantas más partidas rápidas o clásicas tengas, más fino sale el análisis.</p></div>
+    </div>
+    <p class="small mute" style="margin-top:18px;max-width:72ch">El análisis se prepara con Stockfish y el método de entrenamiento del GM Yasser Quesada (sus clases y su forma de enseñar). Al final de cada informe tienes la recomendación de consultar tu plan con él. Después de los 6 meses o de tus 4 análisis, puedes renovar por $4.99.</p>
   </div></div>
 </section>
 
@@ -803,7 +829,7 @@ function renderCoach(){
 }
 
 // ---- router
-const VIEWS=['ranking','retos','elite','progreso','reglas','entrenador','resumen'];
+const VIEWS=['ranking','retos','elite','progreso','analisis','reglas','entrenador','resumen'];
 function ganadoresDe(d){if(!d)return[];const fs=(d.filas||[]).filter(f=>f.estado==='ok');return Array.isArray(d.ganadores)?d.ganadores.map(n=>fs.find(f=>f.nick===n)||{nick:n}):fs.filter(elite)}
 // ---- acceso Elite con login de Lichess (OAuth PKCE en el navegador + Worker que guarda el link)
 const ELITE_API='https://check-elite1.yasechess.workers.dev';  // URL del Worker de Cloudflare, p. ej. https://check-elite.TU-USUARIO.workers.dev
@@ -940,9 +966,66 @@ function renderElite(){
   $('#ePrev').innerHTML=pg.length?`<h3>Ganadores de la semana pasada</h3><div style="margin-top:8px">${pg.map(f=>`<span class="chip">${esc(nombre(f.nick)||f.nick)}</span>`).join('')}</div>`:'';
 }
 
+// ---- Análisis de mi juego (de pago con Stripe; los datos los guarda el Worker)
+const PAGO_URL='';  // Payment Link de Stripe, p. ej. https://buy.stripe.com/xxxx (vacío = todavía no se vende)
+const AN={res:null,cargando:false,err:'',adm:null,pagoOk:false,t:0};
+{const q=new URLSearchParams(location.search);if(q.get('pago')==='ok'){AN.pagoOk=true;history.replaceState(null,'',location.pathname+'#analisis')}}
+const fF=t=>t?new Date(t).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'}):'';
+const infUrl=k=>ELITE_API.replace(/\/+$/,'')+'/analisis/informe?k='+encodeURIComponent(k);
+function pagoHref(nick){if(!PAGO_URL)return '';const u=new URL(PAGO_URL);u.searchParams.set('client_reference_id',nick);return u.toString()}
+async function cargarAnalisis(force){
+  if(!ELITE_API||!tok()||AN.cargando)return;if(!force&&AN.res&&Date.now()-AN.t<30000)return;
+  AN.cargando=true;AN.err='';pintarAnalisis();
+  try{AN.res=await eliteApi('GET','/analisis/yo');AN.t=Date.now();if(AN.res.admin)AN.adm=await eliteApi('GET','/analisis/admin').catch(e=>({error:e.message}))}
+  catch(e){AN.err=/no encontrado|404/i.test(e.message)?'Esta sección se está activando. Vuelve en un rato.':(tok()?'No pudimos cargar tu análisis ahora mismo.':'Tu sesión de Lichess caducó. Vuelve a entrar.')}
+  AN.cargando=false;pintarAnalisis();
+  // tras pagar, el webhook de Stripe tarda unos segundos: reintentar
+  if(AN.pagoOk&&AN.res&&!AN.res.activo&&(AN.reint=(AN.reint||0)+1)<8)setTimeout(()=>cargarAnalisis(true),4000);
+}
+async function pedirSeguimiento(){
+  if(!confirm('¿Pedir ahora tu siguiente análisis de seguimiento? Compararé tus partidas y puzzles desde tu último análisis.'))return;
+  try{AN.res=Object.assign({},AN.res,await eliteApi('POST','/analisis/pedir'));flash('¡Pedido! Te aviso por Lichess cuando esté listo');pintarAnalisis()}catch(e){flash(e.message)}}
+async function regalarAnalisis(e,sesion){if(e)e.preventDefault();const n=(sesion?prompt('Nick de Lichess de quien pagó'):$('#anRegalo').value.trim());if(!n)return;
+  try{const r=await eliteApi('POST','/analisis/activar',{nick:n,sesion});flash(`Análisis activado para ${r.nick}`);cargarAnalisis(true)}
+  catch(err){if(/plan activo/.test(err.message)&&confirm(err.message+'. ¿Empezar un plan nuevo igualmente?')){try{const r=await eliteApi('POST','/analisis/activar',{nick:n,sesion,forzar:true});flash(`Plan nuevo para ${r.nick}`);cargarAnalisis(true)}catch(e2){flash(e2.message)}}else flash(err.message)}}
+Object.assign(window,{pedirSeguimiento,regalarAnalisis,cargarAnalisis});
+function pintarAnalisis(){
+  const el=$('#anAcceso'),pl=$('#anPlan');if(!el)return;const r=AN.res;pl.innerHTML='';
+  const salir=r?`<div class="small mute" style="margin-top:10px">Conectado como <b>${esc(r.nick)}</b> · <a href="#analisis" onclick="liSalir();AN.res=null;pintarAnalisis();return false">Salir</a></div>`:'';
+  const caja=(cls,ico,tit,txt,extra='')=>`<div class="acc ${cls}"><div class="ico" aria-hidden="true">${ico}</div><div class="tx"><h3>${tit}</h3><div>${txt}</div>${salir}</div>${extra}</div>`;
+  const pagar=nick=>PAGO_URL?`<a class="btn" href="${esc(pagoHref(nick))}">Pagar $4.99</a>`:`<button class="gold" disabled style="opacity:.6;cursor:not-allowed">Muy pronto</button>`;
+  if(!ELITE_API){el.innerHTML=caja('','🔍','Muy pronto','Esta sección se abre en unos días.');return}
+  if(!tok()){el.innerHTML=caja('','♟️','Empieza entrando con tu cuenta de Lichess',`${AN.err?`<b>${esc(AN.err)}</b> `:''}Así el análisis queda unido a tu cuenta y no tienes que escribir nada: luego pagas y yo me pongo con tus partidas.`,`<button class="gold" onclick="liLogin()">Entrar con Lichess</button>`);return}
+  if(!r){el.innerHTML=caja('','⏳',AN.cargando?'Cargando tu análisis…':'No pudimos cargar tu análisis',AN.err?esc(AN.err):'Un momento.',AN.err?`<button class="gold" onclick="cargarAnalisis(true)">Reintentar</button>`:'');return}
+  if(!r.activo&&!r.informes){
+    el.innerHTML=AN.pagoOk
+      ?caja('win','⏳','Estamos confirmando tu pago…','Tarda unos segundos. Si en un minuto no aparece tu plan, recarga la página. Si pagaste y no aparece, escríbele al GM Yasser Quesada por Lichess.',`<button class="ghost" onclick="cargarAnalisis(true)">Actualizar</button>`)
+      :caja('','🔍',`${esc(r.nick)}, ¿quieres saber qué te está costando puntos?`,`Análisis completo de tus partidas + plan de un mes + 3 seguimientos comparativos en 6 meses, por <b>$4.99</b>. Pagas con tarjeta en Stripe (pago seguro) y el análisis se queda unido a tu cuenta <b>${esc(r.nick)}</b>.`,pagar(r.nick));
+  }else{
+    const inf=r.informes||[],fin=!r.activo;
+    const pasos=[0,1,2,3].map(i=>{const x=inf[i],tit=i===0?'Análisis completo + plan de un mes':`Seguimiento ${i}`;
+      let est;if(!x)est=`<span class="mute">Disponible</span>`;else if(x.estado==='pendiente')est=`<b>⏳ En preparación</b> <span class="small mute">(pedido el ${fF(x.pedido)}; menos de 24 h)</span>`;else est=`<a class="btn" style="padding:8px 14px;font-size:14px" href="${esc(infUrl(x.k))}" target="_blank" rel="noopener">Ver informe</a> <span class="small mute">${fF(x.entregado)}</span>`;
+      return `<div class="card" style="flex-direction:row;gap:14px;align-items:center;flex-wrap:wrap"><div style="font-size:28px">${x&&x.estado==='listo'?'✅':i===0||x?'⏳':'📈'}</div><div style="flex:1;min-width:200px"><h3 style="margin:0">${tit}</h3>${x&&x.resumen?`<div class="small mute">${esc(x.resumen)}</div>`:''}</div><div>${est}</div></div>`}).join('');
+    let pie='';
+    if(fin)pie=caja('','🔁','Tu plan terminó',`${r.motivo==='completo'?'Ya usaste tus 4 análisis.':'Pasaron los 6 meses de tu plan.'} Si quieres seguir midiendo tu progreso, renueva por $4.99: un análisis completo nuevo + 3 seguimientos.`,pagar(r.nick));
+    else if(r.puedePedir){const reco=Date.now()<r.recomendado;pie=caja('win','📈','Puedes pedir tu siguiente seguimiento',`Te quedan <b>${r.restantes}</b> hasta el ${fF(r.vence)}. ${reco?`Lo ideal es esperar hasta el <b>${fF(r.recomendado)}</b> (2 meses), así hay más partidas que comparar, pero puedes pedirlo ya.`:'Ya pasaron los 2 meses recomendados: es un buen momento.'}`,`<button class="gold" onclick="pedirSeguimiento()">Pedir seguimiento</button>`)}
+    else if(r.motivo==='en_proceso')pie=caja('','⏳','Tu análisis está en preparación','Reviso tus partidas jugada por jugada con el motor. Te aviso por mensaje de Lichess cuando esté listo (menos de 24 horas).',`<button class="ghost" onclick="cargarAnalisis(true)">Actualizar</button>`);
+    else pie=caja('','🗓️','Tu próximo seguimiento',`Te quedan <b>${r.restantes}</b> hasta el ${fF(r.vence)}. Podrás pedir el siguiente desde el ${fF(r.desdeCuando)}; lo recomendado es el <b>${fF(r.recomendado)}</b>. Mientras tanto: sigue el plan, juega partidas rápidas y haz tus problemas cada día.`);
+    el.innerHTML=pie;
+    pl.innerHTML=`<h2>Tus análisis</h2><p class="mute">Plan del ${fF(r.inicio)} al ${fF(r.vence)}.</p><div style="display:grid;gap:10px;margin-top:10px">${pasos}</div>${(r.anteriores||[]).length?`<p class="small mute" style="margin-top:12px">Planes anteriores: ${r.anteriores.map(a=>`<a href="${esc(infUrl(a.k))}" target="_blank" rel="noopener">${a.tipo==='inicial'?'análisis':'seguimiento'} del ${fF(a.entregado)}</a>`).join(' · ')}</p>`:''}`;
+  }
+  if(r.admin)pl.innerHTML+=adminAnalisisHTML();
+}
+function adminAnalisisHTML(){const a=AN.adm;if(!a)return '<p class="small mute">Cargando panel…</p>';if(a.error)return `<p class="small mute">${esc(a.error)}</p>`;
+  const fila=p=>`<tr><td><a href="https://lichess.org/@/${esc(p.nick)}" target="_blank" rel="noopener">${esc(p.nick)}</a></td><td>${p.usados}/4</td><td>${p.pendiente?'⏳ pendiente':p.activo?'activo':'terminado'}</td><td>${fF(p.vence)}</td><td>${(p.informes||[]).filter(i=>i.k).map(i=>`<a href="${esc(infUrl(i.k))}" target="_blank" rel="noopener">#${i.n}</a>`).join(' ')}</td></tr>`;
+  return `<div class="card" style="margin-top:22px"><h3>🛠️ Panel del entrenador · análisis</h3>
+   <p class="small">${a.stripe?'Stripe conectado':'<span class="warn">Falta conectar Stripe</span>'} · ${a.proceso?'proceso de informes conectado':'<span class="warn">falta la clave del proceso</span>'} · ${a.pagos} pago${a.pagos===1?'':'s'} · ${a.cola} en cola${PAGO_URL?'':' · <span class="warn">falta el link de pago en la web</span>'}</p>
+   ${a.huerfanos.length?`<p><b>Pagos sin nick de Lichess:</b> ${a.huerfanos.map(h=>`<span class="chip">${esc(h.email||'?')} ${h.nick?'· '+esc(h.nick):''} <button class="ghost mini" onclick="regalarAnalisis(null,'${esc(h.sesion)}')">Asignar</button></span>`).join(' ')}</p>`:''}
+   <form class="ctrl" onsubmit="regalarAnalisis(event)" style="margin:10px 0"><input id="anRegalo" placeholder="Nick de Lichess" aria-label="Nick para regalar un análisis"><button class="gold" type="submit">Regalar / activar análisis</button></form>
+   ${a.planes.length?`<div style="overflow:auto"><table><thead><tr><th>Alumno</th><th>Usados</th><th>Estado</th><th>Vence</th><th>Informes</th></tr></thead><tbody>${a.planes.map(fila).join('')}</tbody></table></div>`:'<p class="small mute">Todavía no hay planes.</p>'}</div>`}
 function route(){const md=document.getElementById('modal');if(md)md.hidden=true;let v=(location.hash||'').slice(1);if(!VIEWS.includes(v)||(v==='entrenador'&&!S.canEdit))v='ranking';VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));S.view=v;render()}
 function render(){
-  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='resumen')renderResumen();else if(S.view==='entrenador')renderCoach();
+  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='resumen')renderResumen();else if(S.view==='entrenador')renderCoach();else if(S.view==='analisis'){pintarAnalisis();cargarAnalisis()}
   $('#ft').textContent=S.cfg.temporadaNombre||'';
   try{pintarHoy();if(S.yo&&(S.view==='ranking'||S.view==='progreso'))cargarHoy()}catch(e){console.error(e)}
   try{if(S.view==='progreso'){pintarPz();cargarPz()}}catch(e){console.error(e)}
