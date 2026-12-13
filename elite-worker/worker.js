@@ -328,8 +328,15 @@ async function firmaStripeOk(cuerpo, cabecera, secreto) {
 
 async function stripeWebhook(req, env) {
   const cuerpo = await req.text();
-  const ok = await firmaStripeOk(cuerpo, req.headers.get('Stripe-Signature'), env.STRIPE_WEBHOOK_SECRET);
-  if (!ok) return new Response('firma no válida', { status: 400 });
+  const secreto = String(env.STRIPE_WEBHOOK_SECRET || '').trim();
+  const cab = req.headers.get('Stripe-Signature') || '';
+  const ok = await firmaStripeOk(cuerpo, cab, secreto);
+  if (!ok) {
+    // diagnóstico sin revelar el secreto
+    const t = Number((cab.match(/t=(\d+)/) || [])[1] || 0);
+    const diag = !secreto ? 'falta STRIPE_WEBHOOK_SECRET' : !secreto.startsWith('whsec_') ? `el secreto no empieza por whsec_ (empieza por ${secreto.slice(0, 3)}…)` : `secreto whsec_ de ${secreto.length} caracteres`;
+    return new Response(`firma no válida · ${diag} · cabecera ${cab ? 'sí' : 'no'} · desfase ${t ? Math.round(Date.now() / 1000 - t) : '?'} s`, { status: 400 });
+  }
   const ev = JSON.parse(cuerpo);
   if (ev.type !== 'checkout.session.completed' && ev.type !== 'checkout.session.async_payment_succeeded') return new Response('ignorado');
   const s = ev.data.object;
