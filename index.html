@@ -723,12 +723,17 @@ async function comprobarEquipo(nick){
       :v==='no'?`<b>${esc(nick)}</b> todavía no está en el equipo de Check! en Lichess. Únete en ${link} y aparecerás en la próxima actualización del ranking. ¿Aún no eres alumno? <a href="https://www.skool.com/check-2850/about" target="_blank" rel="noopener">Únete a Check!</a>`
       :v==='nick'?`No encontramos la cuenta <b>${esc(nick)}</b> en Lichess. Revisa que el nick esté bien escrito.`
       :`Todavía no vemos a <b>${esc(nick)}</b> en el ranking. Si ya estás en el equipo (${link}), aparecerás en la próxima actualización.`};
-  if(EQ[id])return pinta();
-  try{
-    if(!EQ._lista){const r=await fetch(`https://lichess.org/api/team/${encodeURIComponent(eq)}/users`,{cache:'no-store'});if(!r.ok)throw 0;EQ._lista=(await r.text()).split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l).id}catch(_){return ''}})}
-    if(EQ._lista.includes(id))EQ[id]='si';
-    else{const u=await fetch(`https://lichess.org/api/user/${encodeURIComponent(nick)}`);EQ[id]=u.status===404?'nick':'no'}
-  }catch(e){EQ[id]='?'}
+  if(EQ[id]&&EQ[id]!=='?')return pinta();
+  if(!EQ['p:'+id])EQ['p:'+id]=(async()=>{
+    try{
+      if(!EQ._lista)EQ._lista=fetch(`https://lichess.org/api/team/${encodeURIComponent(eq)}/users`).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>t.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l).id}catch(_){return ''}}));
+      const lista=await EQ._lista.catch(e=>{EQ._lista=null;throw e});
+      if(lista.includes(id))EQ[id]='si';
+      else{const u=await fetch(`https://lichess.org/api/user/${encodeURIComponent(nick)}`);EQ[id]=u.status===404?'nick':'no'}
+    }catch(e){EQ[id]='?'}
+    delete EQ['p:'+id];
+  })();
+  await EQ['p:'+id];
   pinta();
 }
 function renderMe(){
