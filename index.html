@@ -348,7 +348,7 @@ const NOW=wkId(new Date());
 
 const S={cfg:{},retos:[],res:{},sem:{},sel:NOW,modo:'semana',q:'',open:null,yo:'',canEdit:false,db:null,ready:false,slow:false};
 try{S.yo=localStorage.getItem('checkNick')||''}catch(e){}
-const P=()=>Object.assign({},DEF,S.cfg.pesos||{});
+const P=()=>Object.assign({},DEF,S.cfg.pesos||{},(S.cfg.retosSemana||{})[S.sel||NOW]||{});
 
 function flash(t){const f=$('#flash');f.textContent=t;f.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>f.hidden=true,2600)}
 
@@ -400,8 +400,10 @@ const tagNo=n=>noAlumno(n)?`<a class="noal" href="${SKOOL}" target="_blank" rel=
 const elite=f=>f&&f.cumplimiento===100&&!noAlumno(f.nick);
 function retoBars(f){const p=P(),r=(f&&f.reto)||{pts:(f?.pts||0)-(f?.ptsRetos||0),puzzles:f?.puzzles?.ok||0,partidas:f?.partidas?.total||0};
   const b=(l,v,m)=>{const ok=v>=m;return `<div><div style="display:flex;justify-content:space-between;font-weight:700"><span>${l}</span><span class="num" style="color:${ok?'var(--ok)':'inherit'}">${ok?'✓ ':''}${fmt(Math.min(v,99999))}/${fmt(m)}</span></div><div class="pct"><div class="bar"><i style="width:${Math.min(100,Math.round(100*v/m))}%;${ok?'background:var(--ok)':''}"></i></div></div></div>`};
-  return b('Puntos de la semana',r.pts||0,p.metaReto)+b('Puzzles bien',r.puzzles||0,p.retoMinPuzzles)+b('Partidas jugadas',r.partidas||0,p.retoMinPartidas)}
-const retoTexto=()=>{const p=P();return `Llega a <b>${p.metaReto} puntos</b> en la semana con al menos <b>${p.retoMinPuzzles} puzzles bien</b> y <b>${p.retoMinPartidas} partidas</b>.`};
+  return (p.metaReto?b('Puntos de la semana',r.pts||0,p.metaReto):'')+b('Puzzles bien',r.puzzles||0,p.retoMinPuzzles)+b(p.retoSinBullet?'Partidas (sin bullet)':'Partidas jugadas',r.partidas||0,p.retoMinPartidas)+(p.retoMinAnalizadas?b('Partidas analizadas',r.analizadas||0,p.retoMinAnalizadas):'')}
+const retoTexto=()=>{const p=P();if(p.retoTexto)return p.retoTexto;return `Llega a <b>${p.metaReto} puntos</b> en la semana con al menos <b>${p.retoMinPuzzles} puzzles bien</b> y <b>${p.retoMinPartidas} partidas</b>.`};
+const retoTitulo=()=>{const p=P();return p.retoTitulo||`${p.metaReto} puntos esta semana`};
+const retoTextoPlano=()=>retoTexto().replace(/<[^>]+>/g,'');
 
 // ---- render ranking
 function podium(list){
@@ -469,7 +471,7 @@ function detalle(f,rs,corto){
   const trn=`<div><h4>Torneos del equipo</h4><ul>${tor}</ul><h4 style="margin-top:10px">Otros torneos de Lichess</h4><ul>${tl}</ul></div>`;
   if(corto)return `<div class="detg">${pj}${trn}</div>`;
   return `<div class="detg">
-   <div><h4>Puntos</h4><ul>${f.ptsRetos?`<li>Retos extra: <b>${fmt(f.ptsRetos)}</b></li>`:''}<li>Puzzles: <b>${fmt(f.ptsPuzzles)}</b></li>${f.ptsAcierto?`<li>Bono de acierto: <b>${fmt(f.ptsAcierto)}</b></li>`:''}${f.ptsRapidos?`<li>Puzzle Racer / Storm / Streak: <b>${fmt(f.ptsRapidos)}</b>${f.rapidos?.racer?` (${f.rapidos.racer} carrera${f.rapidos.racer>1?'s':''}, mejor ${f.rapidos.racerMejor||0})`:''}</li>`:''}<li>Partidas: <b>${fmt(f.ptsPartidas)}</b></li><li>Torneos del equipo: <b>${fmt(f.ptsTorneos)}</b></li><li>Torneos de Lichess: <b>${fmt(f.ptsLichess)}</b></li><li>Subir rating: <b>${fmt(f.ptsRating)}</b></li></ul></div>
+   <div><h4>Puntos</h4><ul>${f.ptsRetos?`<li>Retos extra: <b>${fmt(f.ptsRetos)}</b></li>`:''}${f.ptsBonus?`<li>Bonus del maestro: <b>${fmt(f.ptsBonus)}</b></li>`:''}<li>Puzzles: <b>${fmt(f.ptsPuzzles)}</b></li>${f.ptsAcierto?`<li>Bono de acierto: <b>${fmt(f.ptsAcierto)}</b></li>`:''}${f.ptsRapidos?`<li>Puzzle Racer / Storm / Streak: <b>${fmt(f.ptsRapidos)}</b>${f.rapidos?.racer?` (${f.rapidos.racer} carrera${f.rapidos.racer>1?'s':''}, mejor ${f.rapidos.racerMejor||0})`:''}</li>`:''}<li>Partidas: <b>${fmt(f.ptsPartidas)}</b></li><li>Torneos del equipo: <b>${fmt(f.ptsTorneos)}</b></li><li>Torneos de Lichess: <b>${fmt(f.ptsLichess)}</b></li><li>Subir rating: <b>${fmt(f.ptsRating)}</b></li></ul></div>
    <div><h4>Reto semanal${elite(f)?' <span class="elite">Elite</span>':''}</h4>${retoBars(f)}${rs.length?`<h4 style="margin-top:10px">Retos extra</h4><ul>${retos}</ul>`:''}</div>
    ${pj}${trn}
    <div><a href="https://lichess.org/@/${encodeURIComponent(f.nick)}" target="_blank" rel="noopener">Ver perfil en Lichess</a></div></div>`;
@@ -483,7 +485,7 @@ function renderRetos(){
   $('#rSub').textContent=`${wkRange(NOW)} · quedan ${h>48?Math.round(h/24)+' días':h+' horas'}. El progreso se lee solo de Lichess en cada actualización.`;
   const me=fs.find(f=>isMe(f.nick));
   const p0=P(),done0=fs.filter(elite).length;
-  const semanal=`<div class="card" style="border-color:var(--gold)"><span class="tag">Reto semanal · da acceso a la clase Elite</span><h3>${p0.metaReto} puntos esta semana</h3><div>${retoTexto()} Todo suma: puzzles (más si son difíciles y si aciertas el 75%), partidas, subir rating y torneos.</div>
+  const semanal=`<div class="card" style="border-color:var(--gold)"><span class="tag">Reto semanal · da acceso a la clase Elite</span><h3>${esc(retoTitulo())}</h3><div>${retoTexto()}${p0.metaReto?' Todo suma: puzzles (más si son difíciles y si aciertas el 75%), partidas, subir rating y torneos.':''}</div>${p0.retoNotas?`<ul style="margin:8px 0 0 18px">${p0.retoNotas.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
     ${me?retoBars(me):''}<div class="small mute">${done0} completado${done0===1?'':'s'}</div><a href="#reglas" class="small" style="font-weight:800">Cómo se ganan los puntos</a></div>`;
   $('#rGrid').innerHTML=semanal+(rs.length?rs.map(r=>{
     const done=fs.filter(f=>((f.retos||{})[r.id]||{}).pct>=1).length,going=fs.filter(f=>{const a=(f.retos||{})[r.id];return a&&a.pct>0&&a.pct<1}).length;
@@ -694,7 +696,7 @@ function textoResumen(w){
     `📊 ${fmt(fs.length)} alumnos activos · ${fmt(fs.reduce((a,f)=>a+(f.partidas?.total||0),0))} partidas · ${fmt(fs.reduce((a,f)=>a+(f.puzzles?.ok||0),0))} puzzles bien`];
   if(rachas.length)L.push(`🔥 En racha: ${rachas.map(x=>`${nombre(x.f.nick)||x.f.nick} (${x.r} semanas)`).join(', ')}`);
   if(cm&&cm.top.length)L.push(`🎁 Top 3 de ${mesNom(cm.mes)} (premio: clase o actividad especial): ${cm.top.map((o,i)=>`${i+1}º ${nombre(o.nick)||o.nick} ${fmt(o.pts)}`).join(' · ')}`);
-  L.push('',`🎯 Reto de esta semana: ${P().metaReto} puntos con al menos ${P().retoMinPuzzles} puzzles bien y ${P().retoMinPartidas} partidas.`,`👉 Mira tu progreso y tus metas de hoy: ${WEB}`);
+  L.push('',`🎯 Reto de esta semana: ${retoTextoPlano()}`,`👉 Mira tu progreso y tus metas de hoy: ${WEB}`);
   return L.join('\n');
 }
 async function renderResumen(){
@@ -755,7 +757,7 @@ function renderMe(){
   box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div><div id="mePz"></div>${inv}${noAlumno(S.yo)?'':top}${f?`<div style="margin:-4px 0 16px"><button class="gold" onclick="abrirTarjeta('${esc(f.nick)}')">📸 Compartir mi semana</button></div>`:''}${nueva}<div class="grid">
    <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
    ${(()=>{const mm=rankMes(mesActual()).arr.find(o=>isMe(o.nick)),fm=faltaMes();return `<div class="card" style="border-color:var(--gold)"><span class="tag">🎁 Mes de ${esc(mesNom(mesActual()))}</span><div class="big">${mm?fmt(mm.pts):0} pts</div><div>${mm&&mm.pts>0?`Puesto <b>${mm.pos}</b>${mm.pos<=3?' · ¡en zona de premio!':''}`:'Aún sin puntos este mes'} · quedan ${fm.d} día${fm.d===1?'':'s'}</div><div class="small mute">${t?`Temporada: ${fmt(t.pts)} pts, puesto ${t.pos} · racha ${t.racha} sem.`:''}</div></div>`})()}
-   <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos extra',f.ptsRetos],['Puzzles',(f.ptsPuzzles||0)+(f.ptsAcierto||0)+(f.ptsRapidos||0)],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
+   <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos extra',(f.ptsRetos||0)+(f.ptsBonus||0)],['Puzzles',(f.ptsPuzzles||0)+(f.ptsAcierto||0)+(f.ptsRapidos||0)],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
   </div>
   <div class="split" style="margin-top:16px">
    <div class="card"><h3>Reto semanal</h3>${retoBars(f)}${rs.length?'<h3 style="margin-top:8px">Retos extra</h3>':''}${rs.length?rs.map(r=>{const a=f&&(f.retos||{})[r.id];return `<div><div style="font-weight:700">${esc(r.titulo||retoTxt(r))}</div><div class="pct"><div class="bar"><i style="width:${Math.round((a?.pct||0)*100)}%"></i></div><b class="num">${esc(a?.v||0)}/${esc(r.meta)}</b></div></div>`}).join(''):''}</div>
@@ -956,7 +958,7 @@ function renderElite(){
   const d=S.sem[NOW],g=ganadoresDe(d).concat(MAN.lista.filter(n=>!ganadoresDe(d).some(f=>String(f.nick).toLowerCase()===n.toLowerCase())).map(n=>({nick:n,manual:true}))),rs=retosSemana(NOW),dom=new Date(wkStart(NOW).getTime()+6*864e5);
   const fecha=`${dom.getUTCDate()} de ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][dom.getUTCMonth()]}`;
   $('#eSub').textContent=`Completa el reto semanal al 100% antes del sábado por la noche y entras en la clase Elite del domingo ${fecha}. La lista se actualiza cada noche.`;
-  $('#eKpis').innerHTML=[[fmt(g.length),'ganadores esta semana'],[P().metaReto,'puntos de meta'],[d&&d.actualizado?new Date(d.actualizado).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}):'–','última actualización']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  $('#eKpis').innerHTML=[[fmt(g.length),'ganadores esta semana'],[P().metaReto||P().retoMinPuzzles,P().metaReto?'puntos de meta':'puzzles de meta'],[d&&d.actualizado?new Date(d.actualizado).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}):'–','última actualización']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   $('#eTit').textContent=g.length?`Ya tienen su lugar (${g.length})`:'Todavía nadie ha completado el reto';
   $('#eNote').textContent=g.length?'Si estás en esta lista, entra con tu cuenta de Lichess arriba y verás el link de la clase el domingo por la mañana.':'¡Sé el primero! Revisa el reto en la pestaña Retos.';
   $('#eList').innerHTML=g.map(f=>`<div class="card" style="flex-direction:row;align-items:center;gap:14px"><svg width="40" height="40" style="color:var(--gold);flex:none"><use href="#king"/></svg><div><div style="font-weight:900;font-size:18px">${esc(nombre(f.nick)||f.nick)}</div>${nombre(f.nick)?`<div class="small mute">${esc(f.nick)}</div>`:''}<span class="elite" style="margin:4px 0 0">Elite${f.manual?' ★':''}</span>${f.manual?'<div class="small mute">Invitado por el maestro</div>':''}${f.manual&&esAdmin()?`<button class="ghost mini" style="margin:6px 0 0" onclick="eliteManual('${esc(f.nick)}',true)">Quitar</button>`:''}</div></div>`).join('');
