@@ -967,7 +967,7 @@ function renderElite(){
 }
 
 // ---- Análisis de mi juego (de pago con Stripe; los datos los guarda el Worker)
-const PAGO_URL='';  // Payment Link de Stripe, p. ej. https://buy.stripe.com/xxxx (vacío = todavía no se vende)
+const PAGO_URL='https://buy.stripe.com/8x200k0s6bDregWetV83C00';  // Payment Link de Stripe, p. ej. https://buy.stripe.com/xxxx (vacío = todavía no se vende)
 const AN={res:null,cargando:false,err:'',adm:null,pagoOk:false,t:0};
 {const q=new URLSearchParams(location.search);if(q.get('pago')==='ok'){AN.pagoOk=true;history.replaceState(null,'',location.pathname+'#analisis')}}
 const fF=t=>t?new Date(t).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'}):'';
