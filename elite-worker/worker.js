@@ -354,7 +354,10 @@ async function stripeWebhook(req, env) {
     return new Response('pago sin nick: queda para el entrenador');
   }
   // comprobar que el nick existe en Lichess y usar su forma exacta
-  const u = await fetch(`https://lichess.org/api/user/${encodeURIComponent(nick)}`, { headers: UA }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  // solo un 404 claro de Lichess descarta el nick; si Lichess falla o limita, se acepta el nick tal cual
+  let u = await fetch(`https://lichess.org/api/user/${encodeURIComponent(nick)}`, { headers: { ...UA, Accept: 'application/json' } })
+    .then(async r => (r.ok ? r.json() : r.status === 404 ? null : { id: nick.toLowerCase(), username: nick }))
+    .catch(() => ({ id: nick.toLowerCase(), username: nick }));
   if (!u || !u.id) {
     await env.ELITE.put('huerfano:' + s.id, JSON.stringify({ ...pago, nick }));
     await env.ELITE.put('stripe:' + s.id, 'huerfano');
