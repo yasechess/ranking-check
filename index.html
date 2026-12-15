@@ -148,6 +148,21 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 @media(max-width:860px){.hero .wrap,.split{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){nav.tabs{margin-left:0;width:100%}nav.tabs a{padding:8px 9px;font-size:14px}.podium{min-height:240px}.p1 .block{height:120px}.p2 .block{height:90px}.p3 .block{height:70px}.block{font-size:28px}.hide-s{display:none}td .pct .bar{display:none}.row2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:9px 8px}}
 @media(prefers-reduced-motion:no-preference){.block{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}.p2 .block{animation-delay:.1s}.p3 .block{animation-delay:.2s}@keyframes rise{from{transform:scaleY(.2);transform-origin:bottom;opacity:.2}}}
+.qz{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:0 0 16px}
+.qz legend{float:left;width:100%;padding:0;margin-bottom:6px}.qz h3{clear:both;font-size:19px;font-weight:800;line-height:1.35}
+.qopts{display:grid;gap:8px;margin-top:14px}
+.qopts label{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:44px}
+.qopts input{margin-top:4px;width:18px;height:18px;min-height:0;padding:0;accent-color:var(--felt);flex:none}
+.qopts label:has(input:checked){border-color:var(--gold);background:var(--soft)}
+.qopts label:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.qz .qopts label.right{border-color:#1f8a4c;background:light-dark(#e3f4e9,#143322)}
+.qz .qopts label.wrong{border-color:#e5484d;background:light-dark(#fde8e8,#3a1b1c)}
+.qexp{margin-top:14px;padding:14px;border-radius:12px;background:var(--soft);border-inline-start:4px solid var(--gold)}
+.qexp q{display:block;font-style:italic;margin-top:6px;color:var(--mute)}
+.qzbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.qzbar .in{max-width:860px;margin:auto;display:flex;gap:14px;align-items:center;font-weight:800}
+.qztrack{flex:1;height:10px;background:var(--line);border-radius:9px;overflow:hidden}.qzfill{height:100%;width:0;background:var(--gold);transition:width .3s}
+@media(prefers-reduced-motion:reduce){.qzfill{transition:none}}
 </style>
 </head>
 <body>
@@ -160,7 +175,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 <header class="top">
   <a class="logo" href="#ranking"><svg width="26" height="26" style="color:var(--gold)"><use href="#king"/></svg><span>Ranking <b>Check!</b></span></a>
   <nav class="tabs" id="tabs">
-    <a href="#ranking">Ranking</a><a href="#retos">Retos</a><a href="#elite">Clase Elite</a><a href="#progreso">Mi progreso</a><a href="#reglas">Cómo se puntúa</a><a href="#entrenador" id="tabCoach" hidden></a>
+    <a href="#ranking">Ranking</a><a href="#retos">Retos</a><a href="#elite">Clase Elite</a><a href="#cuestionario">Cuestionario 2026</a><a href="#progreso">Mi progreso</a><a href="#reglas">Cómo se puntúa</a><a href="#entrenador" id="tabCoach" hidden></a>
   </nav>
   <a class="join" href="https://www.skool.com/check-2850/about" target="_blank" rel="noopener">Únete a Check!</a>
 </header>
@@ -228,6 +243,20 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
     <div class="grid" id="eList" style="margin-top:14px"></div>
     <div id="eCerca" style="margin-top:26px"></div>
     <div id="ePrev" style="margin-top:26px"></div>
+  </div></div>
+</section>
+
+<!-- CUESTIONARIO -->
+<section class="view" id="v-cuestionario">
+  <div class="hero band"><div class="wrap" style="display:block">
+    <h1>Cuestionario de clases Check! 2026</h1>
+    <p class="sub" style="max-width:62ch"><b>¿Cuánto conoces al profe y las clases de Check!?</b> 30 preguntas sobre cómo piensa y cómo enseña el GM Yasser Quesada. No basta con saber ajedrez: las respuestas son las que se repiten en clase. Cada acierto suma 2 puntos al ranking de la semana (hasta 60). Solo cuenta el primer intento.</p>
+  </div></div>
+  <div class="qzbar"><div class="in"><span id="qzCount">0 / 30</span><div class="qztrack"><div class="qzfill" id="qzFill"></div></div></div></div>
+  <div class="band"><div class="wrap" style="max-width:860px">
+    <div id="qzEstado" style="margin-bottom:22px" aria-live="polite"></div>
+    <form id="qzForm" onsubmit="return false"></form>
+    <div class="ctrl" style="margin-top:10px;align-items:center"><button class="gold" type="button" id="qzCheck">Corregir</button><span class="small mute" id="qzMsg" aria-live="polite"></span></div>
   </div></div>
 </section>
 
@@ -472,7 +501,7 @@ function detalle(f,rs,corto){
   const trn=`<div><h4>Torneos del equipo</h4><ul>${tor}</ul><h4 style="margin-top:10px">Otros torneos de Lichess</h4><ul>${tl}</ul></div>`;
   if(corto)return `<div class="detg">${pj}${trn}</div>`;
   return `<div class="detg">
-   <div><h4>Puntos</h4><ul>${f.ptsRetos?`<li>Retos extra: <b>${fmt(f.ptsRetos)}</b></li>`:''}${f.ptsBonus?`<li>Bonus del maestro: <b>${fmt(f.ptsBonus)}</b></li>`:''}<li>Puzzles: <b>${fmt(f.ptsPuzzles)}</b></li>${f.ptsAcierto?`<li>Bono de acierto: <b>${fmt(f.ptsAcierto)}</b></li>`:''}${f.ptsRapidos?`<li>Puzzle Racer / Storm / Streak: <b>${fmt(f.ptsRapidos)}</b>${f.rapidos?.racer?` (${f.rapidos.racer} carrera${f.rapidos.racer>1?'s':''}, mejor ${f.rapidos.racerMejor||0})`:''}</li>`:''}<li>Partidas: <b>${fmt(f.ptsPartidas)}</b></li><li>Torneos del equipo: <b>${fmt(f.ptsTorneos)}</b></li><li>Torneos de Lichess: <b>${fmt(f.ptsLichess)}</b></li><li>Subir rating: <b>${fmt(f.ptsRating)}</b></li></ul></div>
+   <div><h4>Puntos</h4><ul>${f.ptsRetos?`<li>Retos extra: <b>${fmt(f.ptsRetos)}</b></li>`:''}${f.ptsBonus?`<li>Bonus del maestro: <b>${fmt(f.ptsBonus)}</b></li>`:''}${f.ptsQuiz?`<li>Cuestionario Check! 2026: <b>${fmt(f.ptsQuiz)}</b></li>`:''}<li>Puzzles: <b>${fmt(f.ptsPuzzles)}</b></li>${f.ptsAcierto?`<li>Bono de acierto: <b>${fmt(f.ptsAcierto)}</b></li>`:''}${f.ptsRapidos?`<li>Puzzle Racer / Storm / Streak: <b>${fmt(f.ptsRapidos)}</b>${f.rapidos?.racer?` (${f.rapidos.racer} carrera${f.rapidos.racer>1?'s':''}, mejor ${f.rapidos.racerMejor||0})`:''}</li>`:''}<li>Partidas: <b>${fmt(f.ptsPartidas)}</b></li><li>Torneos del equipo: <b>${fmt(f.ptsTorneos)}</b></li><li>Torneos de Lichess: <b>${fmt(f.ptsLichess)}</b></li><li>Subir rating: <b>${fmt(f.ptsRating)}</b></li></ul></div>
    <div><h4>Reto semanal${elite(f)?' <span class="elite">Elite</span>':''}</h4>${retoBars(f)}${rs.length?`<h4 style="margin-top:10px">Retos extra</h4><ul>${retos}</ul>`:''}</div>
    ${pj}${trn}
    <div><a href="https://lichess.org/@/${encodeURIComponent(f.nick)}" target="_blank" rel="noopener">Ver perfil en Lichess</a></div></div>`;
@@ -758,7 +787,7 @@ function renderMe(){
   box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div><div id="mePz"></div>${inv}${noAlumno(S.yo)?'':top}${f?`<div style="margin:-4px 0 16px"><button class="gold" onclick="abrirTarjeta('${esc(f.nick)}')">📸 Compartir mi semana</button></div>`:''}${nueva}<div class="grid">
    <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
    ${(()=>{const mm=rankMes(mesActual()).arr.find(o=>isMe(o.nick)),fm=faltaMes();return `<div class="card" style="border-color:var(--gold)"><span class="tag">🎁 Mes de ${esc(mesNom(mesActual()))}</span><div class="big">${mm?fmt(mm.pts):0} pts</div><div>${mm&&mm.pts>0?`Puesto <b>${mm.pos}</b>${mm.pos<=3?' · ¡en zona de premio!':''}`:'Aún sin puntos este mes'} · quedan ${fm.d} día${fm.d===1?'':'s'}</div><div class="small mute">${t?`Temporada: ${fmt(t.pts)} pts, puesto ${t.pos} · racha ${t.racha} sem.`:''}</div></div>`})()}
-   <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos extra',(f.ptsRetos||0)+(f.ptsBonus||0)],['Puzzles',(f.ptsPuzzles||0)+(f.ptsAcierto||0)+(f.ptsRapidos||0)],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
+   <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos extra',(f.ptsRetos||0)+(f.ptsBonus||0)+(f.ptsQuiz||0)],['Puzzles',(f.ptsPuzzles||0)+(f.ptsAcierto||0)+(f.ptsRapidos||0)],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
   </div>
   <div class="split" style="margin-top:16px">
    <div class="card"><h3>Reto semanal</h3>${retoBars(f)}${rs.length?'<h3 style="margin-top:8px">Retos extra</h3>':''}${rs.length?rs.map(r=>{const a=f&&(f.retos||{})[r.id];return `<div><div style="font-weight:700">${esc(r.titulo||retoTxt(r))}</div><div class="pct"><div class="bar"><i style="width:${Math.round((a?.pct||0)*100)}%"></i></div><b class="num">${esc(a?.v||0)}/${esc(r.meta)}</b></div></div>`}).join(''):''}</div>
@@ -786,6 +815,7 @@ function renderRules(){
    ['⚠️ Penalizaciones',`Restan puntos del ranking de la semana y del mes (nunca bajan de 0 y <b>no afectan al reto de la Clase Elite</b>): perder <b>50 o más de rating</b> en blitz, rápidas o clásicas <b>−10</b> por modalidad (100 o más: <b>−20</b>, máximo −30) · acierto en puzzles <b>menor de 60%</b> (con 20 puzzles o más) <b>−15</b>, menor de 50% <b>−25</b> · <b>días sin actividad</b> en Lichess: <b>−5 por día</b> a partir del 2º día seguido (máximo −25). ¡Constancia y calidad!`],
    ['🏁 Puzzle Racer, Storm y Streak',`Las carreras de <b>Puzzle Racer</b> también suman: <b>+5 por carrera</b> (hasta 50 a la semana) y <b>+10</b> si en una carrera llegas a 30 o más. Cada intento de Puzzle Storm o Puzzle Streak suma +2 (hasta 20). Juega con tu cuenta de Lichess iniciada para que cuente. Estos puzzles no cuentan para el mínimo de puzzles del reto semanal.`],
    ['🎁 Premios del mes',`Los <b>3 alumnos con más puntos de cada mes</b> ganan una clase o actividad especial. Los puntos se acumulan todo el mes (pestaña <b>Mes 🎁</b>, con cuenta atrás) y luego se reinician a cero. Cuentan las semanas que terminan (domingo) dentro de ese mes. El reto Elite sigue siendo semanal. El día 1 de cada mes se anuncian los 3 premiados en el ranking y en Skool.`],
+   ['📝 Cuestionario de clases Check! 2026',`¿Cuánto conoces al profe y las clases de Check!? Responde las 30 preguntas en la pestaña <a href="#cuestionario">Cuestionario 2026</a> con tu cuenta de Lichess: cada acierto suma <b>+2</b> al ranking de la semana en que lo haces (hasta 60). Solo cuenta el primer intento. No cuenta para el reto de la Clase Elite.`],
    ['Temporada','Los puntos de cada semana se suman en la clasificación de la temporada. La racha cuenta las semanas seguidas con puntos.'],
    ['Juego limpio','Si Lichess cierra una cuenta por juego sucio, desaparece del ranking. Las partidas casuales, de variantes y ultrabala no cuentan.']];
   $('#rules').innerHTML=R.map(([h,t])=>`<div class="card"><h3>${h}</h3><div>${t}</div></div>`).join('');
@@ -832,7 +862,7 @@ function renderCoach(){
 }
 
 // ---- router
-const VIEWS=['ranking','retos','elite','progreso','reglas','entrenador','resumen'];
+const VIEWS=['ranking','retos','elite','cuestionario','progreso','reglas','entrenador','resumen'];
 function ganadoresDe(d){if(!d)return[];const fs=(d.filas||[]).filter(f=>f.estado==='ok');return Array.isArray(d.ganadores)?d.ganadores.map(n=>fs.find(f=>f.nick===n)||{nick:n}):fs.filter(elite)}
 // ---- acceso Elite con login de Lichess (OAuth PKCE en el navegador + Worker que guarda el link)
 const ELITE_API='https://check-elite1.yasechess.workers.dev';  // URL del Worker de Cloudflare, p. ej. https://check-elite.TU-USUARIO.workers.dev
@@ -971,7 +1001,7 @@ function renderElite(){
 
 function route(){const md=document.getElementById('modal');if(md)md.hidden=true;let v=(location.hash||'').slice(1);if(!VIEWS.includes(v)||(v==='entrenador'&&!S.canEdit))v='ranking';VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));S.view=v;render()}
 function render(){
-  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='resumen')renderResumen();else if(S.view==='entrenador')renderCoach();
+  if(S.view==='ranking')renderRanking();else if(S.view==='retos')renderRetos();else if(S.view==='progreso')renderMe();else if(S.view==='reglas')renderRules();else if(S.view==='elite')renderElite();else if(S.view==='resumen')renderResumen();else if(S.view==='entrenador')renderCoach();else if(S.view==='cuestionario')renderQuiz();
   $('#ft').textContent=S.cfg.temporadaNombre||'';
   try{pintarHoy();if(S.yo&&(S.view==='ranking'||S.view==='progreso'))cargarHoy()}catch(e){console.error(e)}
   try{if(S.view==='progreso'){pintarPz();cargarPz()}}catch(e){console.error(e)}
@@ -1002,6 +1032,102 @@ $('#cfgForm').onsubmit=async e=>{e.preventDefault();if(!S.db||!S.cfgLoaded){flas
   const nom={},nk={};$('#cNom').value.split('\n').forEach(l=>{const i=l.lastIndexOf(',');if(i<1)return;const n=l.slice(0,i).trim().slice(0,60),k=l.slice(i+1).trim().replace(/^@/,'').replace(/^https?:\/\/lichess\.org\/@\//,'');if(n&&/^[A-Za-z0-9_-]{2,30}$/.test(k)){nom[k.toLowerCase()]=n;nk[k.toLowerCase()]=k}});c.nombres=nom;c.nicks=nk;
   const b=e.submitter;if(b)b.disabled=true;try{await S.db.doc('config/main').set(c);flash('Configuración guardada')}catch(err){flash('No se pudo guardar')}finally{if(b)b.disabled=false}};
 $('#copySk').onclick=async()=>{try{await navigator.clipboard.writeText($('#skool').value);flash('Resumen copiado')}catch(e){$('#skool').select();flash('Selecciona y copia el texto')}};
+// ---- Cuestionario de clases Check! 2026: se corrige en el Worker (con login de Lichess) y da puntos al ranking de la semana
+const QZ_ID='check-2026',QZ_PTS=2,QZ_MAX=60;
+const QZ_Q=[
+{t:"Forma de pensar",q:"Completa la frase del profe: \"Un jugador principiante solo ve ataque y defensa, pero un gran maestro ve...\"",o:["...planes y estructuras","...ataque y contraataque","...la posición completa","...variantes forzadas"],c:1,e:"Es la idea que abre el video de Emilio Córdoba: si cambias esa forma de pensar, mínimo subes 100 puntos.",s:"Un jugador principiante solo ve ataque y defensa, pero un gran maestro ve ataque y contraataque."},
+{t:"Forma de pensar",q:"Te atacan una pieza. ¿En qué orden revisas tus opciones?",o:["Primero la defensa más segura; luego miro si hay algo mejor","Primero el cambio que simplifique la posición","Ataque, contraataque y jugadas intermedias; la defensiva solo si no hay nada más","Primero la jugada que mejore mi peor pieza"],c:2,e:"La jugada defensiva nunca es la primera opción: se juega si no tienes nada más. Hay que automatizarlo.",s:"La jugada defensiva es lo último que debemos de pensar. Es la jugada que hacemos si no tenemos nada más."},
+{t:"Clase 1",q:"¿Cómo se le gana a un gran maestro que no calcula mal y no deja nada en el aire?",o:["Llevándolo a un final técnico, donde se cansa","Generándole problemas, amenazas y presión: si no lo presionas, no se equivoca","Sorprendiéndolo con una apertura rara que no conozca","Jugando sólido y esperando su apuro de tiempo"],c:1,e:"Cuando dices \"me jugó muy bien\", muchas veces es porque no le generaste problemas. Con presión, todo el mundo se equivoca.",s:"Si le generas presión, todo el mundo se equivoca. Si no lo presionas, no se equivoca."},
+{t:"Clase 2",q:"Con el material igualado, ¿quién tiene la ventaja de forma general?",o:["Quien tiene la mejor estructura de peones","Quien tiene la pareja de alfiles","Quien tiene el rey más seguro","Quien presiona y tiene la iniciativa, incluso con un peón de menos"],c:3,e:"La iniciativa consiste en quién está atacando qué. Si el rival tiene que jugar pasivo, pasivo, pasivo, tú tienes la ventaja.",s:"El que presiona, el que tiene la iniciativa, tiene la ventaja."},
+{t:"Clase 4",q:"\"Atacar no es presionar\". Según la clase 4, ¿cuál de estas jugadas SÍ es presionar de verdad?",o:["Atacar la dama rival con una torre","Atacar un peón débil: si no lo defiende ganas material y si lo defiende queda pasivo","Dar un jaque para ganar un tiempo","Amenazar un caballo que se puede ir a una buena casilla"],c:1,e:"Atacar una pieza no conduce a nada: la pieza se mueve, y la dama hasta te ataca. Presionar es atacar un peón o una estructura con una idea continua: o ganas material o el rival queda pasivo.",s:"Atacar un peón... ya es ganar material. Y si lo defiende, queda pasivo."},
+{t:"La regla del 90",q:"¿Qué es la \"regla del 90%\" del profe?",o:["Jugar la primera jugada del motor el 90% de las veces","Ningún concepto es absoluto: vale en el 90% de los casos y hay que mirar la posición concreta","El 90% de las partidas se deciden por un error táctico","Mantener más del 90% de acierto en los puzzles"],c:1,e:"Quien te diga \"nunca hagas esto\" te está enseñando mal. Los conceptos son para saber cuándo aplicarlos, no para jugar de memoria.",s:"En ajedrez nunca podemos generalizar ningún concepto... el ajedrez es muy concreto."},
+{t:"Puzzles",q:"Fallas muchos puzzles. ¿Cuál es la receta del profe?",o:["100 puzzles diarios en tu nivel para ganar volumen","Bajar el nivel en Lichess (unos -600), 20-40 al día muy fáciles y subir tras 1-2 semanas, con más de 80% de acierto","Solo Puzzle Rush, para ganar velocidad","Cinco puzzles muy difíciles al día aunque falles la mitad"],c:1,e:"Calidad sobre cantidad: calcular, tomarse el tiempo y casi no fallar. Primero se construye la confianza y después se sube.",s:"Calidad sobre cantidad: calcular, tomarse el tiempo y mantener más de 80% de acierto."},
+{t:"Reloj",q:"Juegas una partida de 10 minutos. ¿Con cuánto tiempo quiere el profe que la termines?",o:["Con la mitad del tiempo, por seguridad","Con 1 o 2 minutos: hay que consumir el tiempo con el que juegas","Con al menos 5 minutos para el final","Da igual el reloj si ganas la partida"],c:1,e:"Del video de Aida: un 10 minutos jugado en 3 tiene nivel de bullet. Menos partidas, mejor calidad.",s:"Que no te quedes con 7 minutos de reloj."},
+{t:"Reloj",q:"Tu rival juega muy rápido. ¿Qué haces?",o:["Aceleras para no perder la ventaja de reloj","No sigues su ritmo: si juega rápido, se está equivocando","Juegas rápido la apertura y lento después","Haces jugadas de espera para desconcentrarlo"],c:1,e:"Jugar rápido es la causa de los errores. El ritmo del rival no es el tuyo.",s:"Si tu rival juega rápido, no sigas su ritmo."},
+{t:"Reloj",q:"¿En qué momentos NO puedes jugar rápido, aunque vayas bien de tiempo?",o:["En la apertura, siempre","Cuando mejoras una pieza en una posición tranquila","En rupturas, sacrificios, piezas en el aire y cuando atacas o te atacan","Solo en el final"],c:2,e:"Hay que guardar tiempo para los momentos críticos. Mejorar piezas puede ir más rápido.",s:"Cuando estamos atacando... no jugar rápido. O cuando nos están atacando."},
+{t:"Rutina",q:"¿Cuál es la rutina que recomienda para jugar por internet?",o:["Jugar 10 partidas seguidas y analizar todas al final de la semana","5 minutos de táctica antes, consumir el tiempo y analizar cada partida antes de empezar otra","Ver un video de aperturas antes de cada partida","Jugar solo bullet para entrenar la intuición"],c:1,e:"Detectar el error y no repetirlo en la siguiente. No importa ganar o perder de momento: con más calidad, el rating sube solo.",s:"Detectar ese error y tratar de jugar de esa forma... no hay otro secreto."},
+{t:"Aperturas",q:"Pierdes dos partidas seguidas con tu apertura. ¿Qué te dice el profe?",o:["Cambiarla por algo más sólido","Dejarla un mes y volver con ideas frescas","Mejorarla, no cambiarla: revisa si el error fue de la apertura o del medio juego","Copiar la línea que juega el número 1 del mundo"],c:2,e:"No hay aperturas buenas ni malas: bien analizada y comprendida da victorias. Un truco táctico se corrige, no se huye de él.",s:"No se pierde por apertura... la apertura se puede mejorar."},
+{t:"Aperturas",q:"¿Cómo hay que estudiar una línea nueva, según el profe?",o:["Memorizar el árbol hasta la jugada 20","Entender por qué la computadora da esa jugada o esa idea, e investigarla en un estudio de Lichess","Jugar solo lo que más se juega en la base de datos","Repetir la línea con el entrenador de aperturas hasta no fallar"],c:1,e:"Por eso pone retos de investigación en Check! y premia al alumno que hace el mejor estudio. Ojo: lo más jugado en Lichess a veces pierde pieza.",s:"Analizar con la computadora, por supuesto, pero entender por qué la computadora da esa jugada o esa idea."},
+{t:"Ataque",q:"Te atacan avanzando peones por un flanco. ¿Cuál es la reacción general?",o:["Llevar todas las piezas a defender ese flanco","Abrir el centro: con el centro abierto, el ataque de peones es muy lento","Atacar en el otro flanco lo antes posible","Cerrar el flanco con tus propios peones"],c:1,e:"Lo explica con Faustino Oro y con Emilio Córdoba: contrarrestar en el centro.",s:"Si se abre el centro, ya el ataque de peones es muy lento."},
+{t:"Enroques opuestos",q:"Enroques opuestos y TU ataque llega primero. ¿Qué haces con el centro?",o:["Lo abres para que entren tus piezas","Lo mantienes cerrado y atacas","Cambias peones centrales para abrir líneas","Cambias damas para asegurar tu rey"],c:1,e:"Quien llega más lento contraataca rápido en el centro; quien llega primero lo mantiene cerrado. Y nunca \"jugar a no hacer nada\".",s:"Si tu ataque llega más rápido, tratar de mantener el centro cerrado y atacar."},
+{t:"Enroque largo",q:"Te enrocas largo. ¿Qué jugada profiláctica recomienda casi siempre?",o:["a3, para dar aire al rey","Rb1, para quitar temas en la diagonal y defender a2","c3, para cerrar la columna c","Tde1, para centralizar la torre"],c:1,e:"Rey en b1: más seguro y sin jugadas intermedias en esa diagonal.",s:"Siempre que cuando nos enroquemos largo, el rey va a estar bien y mejor situado en b1."},
+{t:"Estrategia",q:"Si eliminas el alfil del rival de un color, ¿qué pasa con tu alfil de ese mismo color?",o:["Pierde valor, porque ya no tiene rival","Pasa a tener una importancia enorme en la posición","Debes cambiarlo tú también","Solo importa en el final"],c:1,e:"Es el ejemplo que da en clase y lo vio en la partida de Erdogmus: sacrificar un peón por eliminar ese alfil valió la pena.",s:"El alfil que tengamos que el rival no tiene va a tener una importancia enorme."},
+{t:"Estrategia",q:"Según el profe, ¿cuál es la mejor pieza bloqueadora?",o:["El alfil","El caballo","La torre","El rey"],c:1,e:"Por eso f5 de Gukesh era buena: con un caballo en f8, el peón de e5 se bloquea.",s:"El caballo es la pieza mejor bloqueadora."},
+{t:"Medio juego",q:"Según el profe, ¿qué es lo más importante al elegir tu jugada en el medio juego?",o:["Evitar los cambios de piezas","Tener una idea continua: no se juega de una en una, se juega con una idea","Hacer la jugada más segura para no perder material","Seguir el plan más jugado en la base de datos"],c:1,e:"Jugadas sueltas sin idea continua (una torre aquí, una dama allá) delatan a un jugador de menos nivel. Todo lo que juegas tiene que seguir un plan.",s:"Estamos en un medio juego que lo más importante es esa idea continua que le vamos a dar a la posición."},
+{t:"El rival",q:"El rival hace una jugada que parece no hacer nada, incluso de retroceso. ¿Qué piensa el profe?",o:["Que está perdiendo tiempo y hay que castigarlo con un ataque","Que siempre viene detrás de un plan: hay que preguntarse qué quiere hacer","Que es una jugada de espera y puedes ignorarla","Que se está defendiendo y ya no tiene iniciativa"],c:1,e:"Es el sello del profe: detectar la intención del rival desde la jugada 1 y anticiparse de forma activa.",s:"Una jugada aparentemente inofensiva siempre va a venir atrás de un plan que quiera hacer el rival."},
+{t:"Libros",q:"Dejas piezas colgadas o no castigas los errores del rival. ¿Qué te manda?",o:["Mi sistema, de Nimzowitsch","Nunca olvides que tienes un rival enfrente, de Dvoretsky, y jugar 10 minutos pensando qué quiere el rival con su última jugada","Finales prácticos, de Keres","El Método 64, de Gude, solo por volumen"],c:1,e:"En cada jugada: ¿qué me amenaza el rival y qué ataco yo? El objetivo es no dejar nada en el aire.",s:"Siempre... qué me amenaza el rival y qué ataco yo. Así de sencillo."},
+{t:"Libros",q:"Para mejorar el cálculo, ¿qué ejercicio con partidas de un clásico recomienda?",o:["Partidas de Karpov en el ordenador, a velocidad","Partidas de Tal en tablero físico: tapar las jugadas y tratar de encontrar la de Tal","Partidas de Capablanca, solo los finales","Partidas de Fischer en blitz contra el motor"],c:1,e:"Karpov y Capablanca son para otra cosa: jugar con un plan en posiciones tranquilas.",s:"Partidas de Tal en tablero físico: tapar las jugadas, pensar y tratar de encontrar la jugada de Tal."},
+{t:"Gambitos",q:"Te sacrifican una pieza en un gambito dudoso. ¿Cuáles son los dos caminos que enseña?",o:["Defender todo el material o devolver la pieza enseguida","Desarrollar quitando la amenaza del rival, o devolver un peón para activarte, ganar tiempo y cambiar damas","Contraatacar su rey o enrocar lo antes posible","Cambiar todas las piezas o cerrar la posición"],c:1,e:"Lo que no es opción es defender todo y quedar muy pasivo. Y no desarrollar por desarrollar: sacar las piezas entendiendo qué quiere el rival y luego romper en el centro.",s:"Desarrolla evitando la amenaza."},
+{t:"Finales",q:"En los finales de dama, ¿qué importa más?",o:["El material","El peón pasado: quien mejor lo aproveche tendrá por lo menos la ventaja","Centralizar la dama","Tener el rey activo"],c:1,e:"Lo explicó en el resumen de Giri contra Caruana: con peón de menos pero con pasado, las blancas estaban bien.",s:"En los finales de dama no importa tanto el material, sino el peón pasado."},
+{t:"Conceptos",q:"Para el profe, ¿qué es una jugada neutra?",o:["Una jugada pasiva, que solo defiende","Una jugada que no amenaza nada","Una jugada de desarrollo que no compromete la estructura","Una jugada de ataque que prepara algo que todavía no se ve"],c:1,e:"Neutra no es lo mismo que pasiva ni que de desarrollo: es la jugada que no le crea ningún problema al rival. Y si no lo presionas, no se equivoca.",s:"Una jugada neutra es la que no amenaza nada."},
+{t:"Finales",q:"En los finales de piezas menores, ¿qué concepto es el correcto?",o:["Avanzar los peones siempre, para llegar primero","Activar todas las piezas, incluido el rey, presionar y después avanzar los peones pasados","Activar las piezas, pero mantener el rey seguro y lejos del centro","Atacar al rey rival dándole jaques para ganar tiempos"],c:1,e:"En el final el rey es una pieza más y tiene que jugar. Primero se activa todo y se presiona; los peones pasados se avanzan cuando las piezas ya los apoyan.",s:"Activar todas las piezas, incluyendo el rey, presionar y después avanzar los peones pasados."},
+{t:"Finales",q:"Final de torres con un peón de más. ¿Qué te facilita materializar la ventaja?",o:["Mantener las torres: dan más juego para ganar","Cambiar todas las torres: las torres son las que le dan chances de defensa al rival","Cambiar solo una torre: con una torre se gana más fácil","No cambiar nada hasta haber avanzado el peón"],c:1,e:"Con las torres en el tablero el rival siempre tiene jaques, actividad y chances de tablas. Sin torres, el peón de más pesa mucho más.",s:"Cambiar todas las torres: las torres dan más chances de defensa."},
+{t:"Finales",q:"En los finales de rey y peones, ¿cuál de estos conceptos NO se aplica?",o:["La oposición","La regla de Tarrasch: la torre detrás del peón pasado","La triangulación","La regla del cuadrado"],c:1,e:"Oposición, triangulación y regla del cuadrado son la base de los finales de rey y peones. La regla de Tarrasch es de finales de torres: sin torres en el tablero, no se aplica.",s:"En los finales de rey y peones: oposición, triangulación y la regla del cuadrado."},
+{t:"Finales",q:"Tienes ventaja material. ¿Qué cambios buscas?",o:["Cambiar peones, no piezas","Cambiar piezas, no peones","No cambiar piezas, para mantener la presión","Evitar cualquier cambio hasta dar mate"],c:1,e:"Cada cambio de piezas le quita recursos de defensa al rival y hace que tu material de más pese más. Los peones son los que te hacen falta para ganar el final: esos no se cambian.",s:"Con ventaja material: cambiar piezas y no peones."},
+{t:"Derrotas",q:"Como entrenador, tu alumno acaba de perder. ¿Qué haces?",o:["Analizar ya la partida a fondo, jugada por jugada","Decirle que la derrota no debe dolerle","Darle tranquilidad, señalar el error y que juegue la siguiente como si empezara el torneo","Cambiarle la apertura con la que perdió"],c:2,e:"Que duela está bien (es señal competitiva), pero sin arrastrarla. Y ponerse en el lugar del alumno para entender por qué falló.",s:"Una partida o un torneo no define nada, cada partida es una enseñanza."}
+];
+const QZ_L='ABCD',QZ_T='ACDBCADBACBDADCBACDABCDBDABDAC';
+QZ_Q.forEach((x,i)=>{const t=QZ_L.indexOf(QZ_T[i]),r=(x.c-t+4)%4;x.o=x.o.map((_,j)=>x.o[(j+r)%4]);x.c=t});
+const QZ_NIV=[[28,'Alumno de Check! de verdad','Piensas como entreno: iniciativa, contraataque y el rival siempre en la cabeza. ♟️🔥'],[22,'Vas por muy buen camino','Has estado en clase, pero algunas ideas todavía no las tienes automatizadas. Repasa las que fallaste.'],[15,'Te suena, pero falta entrenar','Conoces el ajedrez, pero no mi forma de pensarlo. Ponte un reto y supéralo.'],[0,'¿Seguro que entraste a Check!?','Aquí no basta con saber ajedrez. Entra a las clases y vuelve a intentarlo.']];
+const QZ={resp:[],res:null,cargando:false,enviando:false,err:'',pintado:false,yoCargado:''};
+const QZ_KEY='checkQuiz-'+QZ_ID;
+try{const a=JSON.parse(localStorage.getItem(QZ_KEY)||'[]');if(Array.isArray(a))QZ.resp=a}catch(_){}
+const qzGuardar=()=>{try{localStorage.setItem(QZ_KEY,JSON.stringify(QZ.resp))}catch(_){}};
+async function qzCargarYo(){
+  if(!ELITE_API||!tok()||QZ.cargando||QZ.yoCargado===tok())return;
+  QZ.cargando=true;
+  try{const r=await eliteApi('GET','/quiz/yo');QZ.yoCargado=tok();if(r&&r.hecho){QZ.res=r;if(Array.isArray(r.respuestas)&&r.respuestas.length===QZ_Q.length)QZ.resp=r.respuestas}}
+  catch(e){if(!tok())QZ.yoCargado='';else QZ.yoCargado=tok()}
+  finally{QZ.cargando=false;renderQuiz()}
+}
+function qzNivel(ok){return QZ_NIV.find(n=>ok>=n[0])}
+function qzEstado(){
+  const el=$('#qzEstado');if(!el)return;
+  const n=QZ.resp.filter(v=>v!=null).length;
+  $('#qzCount').textContent=`${n} / ${QZ_Q.length}`;$('#qzFill').style.width=n/QZ_Q.length*100+'%';
+  const salir=tok()?` · <a href="#cuestionario" onclick="event.preventDefault();liSalir();QZ_reset()">salir</a>`:'';
+  if(QZ.res){
+    const r=QZ.res,niv=qzNivel(r.ok);
+    el.innerHTML=`<div class="acc win"><div class="ico" aria-hidden="true">🏅</div><div class="tx"><h3>${r.ok} / ${r.total||QZ_Q.length} · ${esc(niv[1])}</h3><div>${esc(niv[2])}</div><p class="small" style="margin:.6em 0 0"><b>+${r.pts} puntos</b> para ${esc(r.nick)} en el ranking de la semana ${esc(String(r.semana||'').replace(/^\d{4}-W/,''))}. Se suman en la próxima actualización (1:45 PM o 11:40 PM, hora de Chicago). Solo cuenta el primer intento.${salir}</p></div><button class="ghost" onclick="QZ_copiar()">Copiar mi resultado</button></div>`;
+    return;
+  }
+  if(QZ.err){el.innerHTML=`<div class="acc"><div class="ico" aria-hidden="true">⚠️</div><div class="tx"><h3>No se pudo corregir</h3><div>${esc(QZ.err)}</div></div></div>`;return}
+  if(!tok())el.innerHTML=`<div class="acc"><div class="ico" aria-hidden="true">♞</div><div class="tx"><h3>Entra con Lichess para que cuente</h3><div>Puedes ir respondiendo ya: tus respuestas se guardan en este dispositivo. Para corregir y sumar los puntos al ranking, entra con tu cuenta de Lichess.</div></div><button class="gold" onclick="liLogin()">Entrar con Lichess</button></div>`;
+  else el.innerHTML=`<div class="acc"><div class="ico" aria-hidden="true">♞</div><div class="tx"><h3>Respondes como ${esc(S.yo||'tu cuenta')}</h3><div>Solo hay un intento: piénsalo bien antes de corregir. Cada acierto vale ${QZ_PTS} puntos para el ranking (hasta ${QZ_MAX}).${salir}</div></div></div>`;
+}
+function qzPintar(){
+  const f=$('#qzForm');if(!f)return;
+  if(!QZ.pintado){
+    f.innerHTML=QZ_Q.map((x,i)=>`<fieldset class="qz" id="qz${i}"><legend class="tag">${i+1}. ${esc(x.t)}</legend><h3>${esc(x.q)}</h3><div class="qopts">${x.o.map((o,j)=>`<label id="qzl${i}_${j}"><input type="radio" name="qz${i}" value="${j}"><span><b>${QZ_L[j]})</b> ${esc(o)}</span></label>`).join('')}</div><div class="qexp" id="qze${i}"></div></fieldset>`).join('');
+    f.addEventListener('change',e=>{const m=/^qz(\d+)$/.exec(e.target.name||'');if(!m||QZ.res)return;QZ.resp[+m[1]]=+e.target.value;qzGuardar();qzEstado()});
+    QZ.pintado=true;
+  }
+  QZ_Q.forEach((x,i)=>{
+    const v=QZ.resp[i];f.querySelectorAll(`input[name=qz${i}]`).forEach(inp=>{inp.checked=+inp.value===v;inp.disabled=!!QZ.res});
+    const e=$('#qze'+i);x.o.forEach((_,j)=>{const l=$(`#qzl${i}_${j}`);l.classList.remove('right','wrong');if(QZ.res){if(j===x.c)l.classList.add('right');else if(j===v)l.classList.add('wrong')}});
+    if(QZ.res){e.hidden=false;e.innerHTML=`<div style="font-weight:800">${v===x.c?'✓ Correcto':`✗ La respuesta es la ${QZ_L[x.c]}`}</div><div>${esc(x.e)}</div><q>${esc(x.s)}</q>`}else{e.hidden=true;e.innerHTML=''}
+  });
+  const b=$('#qzCheck');b.hidden=!!QZ.res;b.disabled=QZ.enviando;b.textContent=QZ.enviando?'Corrigiendo…':tok()?'Corregir y sumar mis puntos':'Entrar con Lichess y corregir';
+}
+function renderQuiz(){qzPintar();qzEstado();if(tok())qzCargarYo()}
+async function qzCorregir(){
+  const miss=QZ_Q.findIndex((_,i)=>QZ.resp[i]==null);
+  if(miss>=0){$('#qzMsg').textContent=`Te falta la pregunta ${miss+1}.`;$('#qz'+miss).scrollIntoView({behavior:'smooth',block:'center'});return}
+  $('#qzMsg').textContent='';
+  if(!tok()){liLogin();return}
+  QZ.enviando=true;QZ.err='';renderQuiz();
+  try{
+    const r=await eliteApi('POST','/quiz',{quiz:QZ_ID,resp:QZ.resp.slice(0,QZ_Q.length)});
+    if(Array.isArray(r.respuestas)&&r.respuestas.length===QZ_Q.length)QZ.resp=r.respuestas;
+    QZ.res=r;qzGuardar();
+    if(r.yaHecho)flash('Ya habías hecho el cuestionario: cuenta tu primer intento');
+  }catch(e){QZ.err=/no encontrado/i.test(e.message)?'El cuestionario todavía se está activando. Tus respuestas quedaron guardadas en este dispositivo: vuelve en un rato y pulsa Corregir.':/login/i.test(e.message)?'Tu sesión de Lichess caducó. Vuelve a entrar y pulsa Corregir.':e.message}
+  finally{QZ.enviando=false;renderQuiz();$('#qzEstado').scrollIntoView({behavior:'smooth',block:'center'})}
+}
+function QZ_reset(){QZ.res=null;QZ.yoCargado='';QZ.err='';renderQuiz()}
+async function QZ_copiar(){if(!QZ.res)return;const t=`Cuestionario de clases Check! 2026: ${QZ.res.ok}/${QZ.res.total||QZ_Q.length} — ${qzNivel(QZ.res.ok)[1]} ♟️ ${location.origin}/#cuestionario`;try{await navigator.clipboard.writeText(t);flash('Resultado copiado')}catch(_){flash(t)}}
+$('#qzCheck').onclick=qzCorregir;
+Object.assign(window,{QZ_reset,QZ_copiar,liLogin,liSalir});
 addEventListener('hashchange',route);
 fillCoachForms();syncForm(true);route();
 
