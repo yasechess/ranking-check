@@ -118,6 +118,12 @@ a.join{background:var(--gold);color:#1a1300;font-weight:900;text-decoration:none
 .badge{border:1px dashed var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;opacity:.5;filter:grayscale(1)}
 .badge.on{opacity:1;filter:none;border:1.5px solid var(--gold);background:linear-gradient(135deg,rgba(245,183,0,.12),transparent 70%)}
 .badge .bi{font-size:28px;line-height:1.1}.badge small{color:var(--mute);font-size:12px;line-height:1.3}
+.estilos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.est{border:1px dashed var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.est.on{border:1.5px solid var(--gold);background:linear-gradient(135deg,rgba(245,183,0,.12),transparent 70%)}
+.est .et{display:flex;align-items:center;gap:8px}.est .bi{font-size:28px;line-height:1}.est .lv{margin-left:auto;font-size:24px}
+.est .lv.off{opacity:.35;filter:grayscale(1)}.est small{color:var(--mute);font-size:12px;line-height:1.35}
+.est .bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.est .bar i{display:block;height:100%;background:var(--gold)}
 .mes{display:flex;gap:28px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 18px}
 .cuenta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(245,183,0,.16),transparent);border:1px solid var(--gold);border-radius:16px;padding:12px 18px;margin:0 0 14px}
 .cuenta .dd{font-size:30px;font-weight:900;line-height:1;color:var(--gold)}
@@ -620,6 +626,33 @@ const BADGES=[
   ['torneos','🏟️','Torneísta','3 torneos del equipo en la temporada'],
   ['campeon','🥇','Campeón de la semana','Terminar 1º una semana'],
   ['mes','🌟','Podio del mes','Quedar entre los 3 mejores de un mes (premiado)']];
+// insignias de estilo (mensuales): las cuenta sync.py en cada actualización con reglas fijas (sin IA), columna 10 del resumen
+const ESTILOS=[
+  {k:'ataque',ico:'🗡️',nom:'A lo Jonny Hector',que:'victorias de ataque',que1:'victoria de ataque',niv:[10,20,30],
+   desc:'Ganas dando mate antes de llegar al final, o sacrificando material (2 puntos o más, durante al menos 2 jugadas) y siguiendo con 2 o más jaques en tus 6 jugadas siguientes. Si la partida tiene análisis por ordenador, el sacrificio no puede ser un error.'},
+  {k:'finales',ico:'🎩',nom:'Capablanca',que:'victorias en el final',que1:'victoria en el final',niv:[10,25,40],
+   desc:'Llegas al final (pocas piezas en el tablero) con 2 puntos de ventaja de material como mucho, y lo ganas jugando 10 jugadas o más de final. Así se gana con técnica, no con un regalo.'},
+  {k:'limpia',ico:'🧠',nom:'Yasser',que:'victorias sin errores graves',que1:'victoria sin errores graves',niv:[3,10,20],
+   desc:'Ganas una partida de 20 jugadas o más sin ningún error grave (??). Solo cuentan partidas con «Solicitar análisis por ordenador» en Lichess: ¡analiza tus partidas!'},
+  {k:'remontada',ico:'🦁',nom:'Lasker',que:'remontadas',que1:'remontada',niv:[5,12,20],
+   desc:'Llegaste a estar −3 o peor según el análisis por ordenador y aun así ganaste. Nunca te rindas. Solo partidas con análisis por ordenador.'},
+  {k:'gigante',ico:'🏹',nom:'Mata gigantes',que:'victorias contra rivales más fuertes',que1:'victoria contra un rival más fuerte',niv:[1,3,6],
+   desc:'Ganas a un rival con 200 o más puntos de rating que tú (sin rating provisional).'}];
+const NIVEL=['','🥉','🥈','🥇'],NIVN=['','bronce','plata','oro'];
+const nivelDe=(e,v)=>e.niv.filter(x=>v>=x).length;
+function estiloMes(nick,mes){const c=ESTILOS.map(()=>0);
+  semanasTodas().filter(w=>mesDe(w)===mes).forEach(w=>{const f=filaRes(w,nick),v=f&&f[10];if(Array.isArray(v))v.forEach((x,i)=>{if(i<c.length)c[i]+=x||0})});return c}
+function estilos(nick){const k=mesActual(),cur=estiloMes(nick,k),meses=[...new Set(semanasTodas().map(mesDe))].filter(m=>m<k);
+  return ESTILOS.map((e,i)=>{let mejor=null;meses.forEach(m=>{const n=nivelDe(e,estiloMes(nick,m)[i]);if(n&&(!mejor||n>=mejor.n))mejor={n,m}});
+    return {...e,v:cur[i],n:nivelDe(e,cur[i]),mejor}})}
+function pintarEstilos(nick){const el=$('#meEstilos');if(!el)return;const k=mesActual(),es=estilos(nick);
+  el.innerHTML=`<div class="card" style="margin-top:16px"><h3>Insignias de estilo · ${esc(mesNom(k))} <small class="mute" style="font-weight:600;font-size:13px">bronce, plata y oro cada mes</small></h3>
+   <p class="small mute" style="margin:0 0 10px">Se cuentan solas en cada actualización (1:45 PM y 11:40 PM, Chicago) a partir de tus partidas rated del mes. No cuentan la bala ni las victorias por tiempo o abandono (salvo en Mata gigantes, que vale cualquier victoria sin bala). El contador vuelve a cero cada mes.</p>
+   <div class="estilos">${es.map(e=>{const sig=e.niv[e.n],pct=sig?Math.round(100*e.v/sig):100;
+     return `<div class="est${e.n?' on':''}" title="${esc(e.desc)}"><div class="et"><span class="bi">${e.ico}</span><div><b>${esc(e.nom)}</b><div class="small">${fmt(e.v)} ${esc(e.v===1?e.que1:e.que)}</div></div><span class="lv${e.n?'':' off'}">${NIVEL[e.n]||'🥉'}</span></div>
+      <div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div>
+      <small>${sig?`${fmt(sig-e.v)} más para ${NIVN[e.n+1]} (${e.niv.map((x,j)=>NIVEL[j+1]+' '+x).join(' · ')})`:'¡Oro este mes! 🥇'}${e.mejor?` · Mejor: ${NIVEL[e.mejor.n]} en ${esc(mesNom(e.mejor.m))}`:''}</small>
+      <small>${esc(e.desc)}</small></div>`}).join('')}</div></div>`}
 function insignias(nick){
   const ws=semanasTodas(),ini=S.cfg.temporadaInicio||'0000-W00',n={};
   const add=(k,c=1)=>n[k]=(n[k]||0)+c;
@@ -677,7 +710,7 @@ async function tarjetaAlumno(nick){
   const pz=f?.puzzles||{},ac=acierto(pz.ok||0,pz.fallos||0);
   const st=[[fmt(pz.ok||0),'puzzles bien'],[ac==null?'–':ac+'%','acierto'],[fmt(f?.partidas?.total||0),'partidas'],[f&&!f.cero?f.pos+'º':'–','puesto']];
   st.forEach(([v,l],i)=>{const x=W/8+i*W/4;txt(c,v,x,1060,56,'#f1ede2');txt(c,l,x,1105,26,'#bcd0c5',600)});
-  const b=insignias(nick).filter(x=>x.n).map(x=>x.ico).join('  ');if(b)txt(c,b,W/2,1185,48,'#fff',400);
+  const b=[...estilos(nick).filter(x=>x.n).map(x=>x.ico+NIVEL[x.n]),...insignias(nick).filter(x=>x.n).map(x=>x.ico)].join('  ');if(b)txt(c,b,W/2,1185,48,'#fff',400);
   txt(c,'¿Quieres entrenar conmigo? Únete a Check!',W/2,1260,32,'#f1ede2',800);txt(c,'skool.com/check-2850',W/2,1300,30,'#f5b700',800);
   return cv;
 }
@@ -725,6 +758,10 @@ function textoResumen(w){
     g.length?`👑 Completaron el reto y van a la clase Elite con Yuri González (${g.length}):\n${g.map(nm).join(', ')}`:'👑 Esta semana nadie completó el reto. ¡La próxima es tuya!','',
     `📊 ${fmt(fs.length)} alumnos activos · ${fmt(fs.reduce((a,f)=>a+(f.partidas?.total||0),0))} partidas · ${fmt(fs.reduce((a,f)=>a+(f.puzzles?.ok||0),0))} puzzles bien`];
   if(rachas.length)L.push(`🔥 En racha: ${rachas.map(x=>`${nombre(x.f.nick)||x.f.nick} (${x.r} semanas)`).join(', ')}`);
+  {const mes=mesDe(w),nicks=[...new Set(semanasTodas().filter(x=>mesDe(x)===mes).flatMap(x=>(S.res[x].filas||[]).map(f=>String(f[0]))))];
+   const ls=ESTILOS.map((e,i)=>{const q=nicks.map(n=>({n,v:estiloMes(n,mes)[i]})).filter(o=>nivelDe(e,o.v)>=2&&!noAlumno(o.n)).sort((a,b)=>b.v-a.v).slice(0,5);
+     return q.length?`${e.ico} ${e.nom}: ${q.map(o=>`${nombre(o.n)||o.n} ${NIVEL[nivelDe(e,o.v)]} (${o.v})`).join(', ')}`:''}).filter(Boolean);
+   if(ls.length)L.push(`🏅 Insignias de estilo de ${mesNom(mes)} (plata y oro):\n${ls.join('\n')}`)}
   if(cm&&cm.top.length)L.push(`🎁 Top 3 de ${mesNom(cm.mes)} (premio: clase o actividad especial): ${cm.top.map((o,i)=>`${i+1}º ${nombre(o.nick)||o.nick} ${fmt(o.pts)}`).join(' · ')}`);
   L.push('',`🎯 Reto de esta semana: ${retoTextoPlano()}`,`👉 Mira tu progreso y tus metas de hoy: ${WEB}`);
   return L.join('\n');
@@ -793,8 +830,10 @@ function renderMe(){
    <div class="card"><h3>Reto semanal</h3>${retoBars(f)}${rs.length?'<h3 style="margin-top:8px">Retos extra</h3>':''}${rs.length?rs.map(r=>{const a=f&&(f.retos||{})[r.id];return `<div><div style="font-weight:700">${esc(r.titulo||retoTxt(r))}</div><div class="pct"><div class="bar"><i style="width:${Math.round((a?.pct||0)*100)}%"></i></div><b class="num">${esc(a?.v||0)}/${esc(r.meta)}</b></div></div>`}).join(''):''}</div>
    <div class="card"><h3>Mis semanas</h3>${last.length?`<div class="hbars">${last.map(w=>{const v=t?.hist[w]||0;return `<div title="Semana ${wkNum(w)}: ${v} pts"><span class="num">${fmt(v)}</span><i style="height:${Math.round(100*v/mx)}%"></i><span>S${wkNum(w)}</span></div>`}).join('')}</div>`:'<span class="mute">Aún no hay historial.</span>'}</div>
   </div>
+  <div id="meEstilos"></div>
   <div id="meBadges"></div>
   ${f?`<div class="note" style="margin-top:16px">${detalle(f,rs,true)}</div>`:''}`;
+  pintarEstilos((f||t).nick);
   pintarBadges((f||t).nick);
 }
 
@@ -816,6 +855,7 @@ function renderRules(){
    ['🏁 Puzzle Racer, Storm y Streak',`Las carreras de <b>Puzzle Racer</b> también suman: <b>+5 por carrera</b> (hasta 50 a la semana) y <b>+10</b> si en una carrera llegas a 30 o más. Cada intento de Puzzle Storm o Puzzle Streak suma +2 (hasta 20). Juega con tu cuenta de Lichess iniciada para que cuente. Estos puzzles no cuentan para el mínimo de puzzles del reto semanal.`],
    ['🎁 Premios del mes',`Los <b>3 alumnos con más puntos de cada mes</b> ganan una clase o actividad especial. Los puntos se acumulan todo el mes (pestaña <b>Mes 🎁</b>, con cuenta atrás) y luego se reinician a cero. Cuentan las semanas que terminan (domingo) dentro de ese mes. El reto Elite sigue siendo semanal. El día 1 de cada mes se anuncian los 3 premiados en el ranking y en Skool.`],
    ['📝 Cuestionario 2026 de Check!',`¿Cuánto conoces al maestro y a Check!, y cuánto sabes de ajedrez? Responde las 30 preguntas en la pestaña <a href="#cuestionario">Cuestionario 2026</a> con tu cuenta de Lichess: cada acierto suma <b>+2</b> al ranking de la semana en que lo haces (hasta 60). Solo cuenta el primer intento. No cuenta para el reto de la Clase Elite.`],
+   ['🏅 Insignias de estilo (cada mes)',`Además de los puntos, cada mes puedes ganar insignias de <b>bronce, plata y oro</b> según cómo ganas tus partidas rated. Las cuenta la app sola con reglas fijas, sin que nadie revise a mano, y vuelven a cero cada mes. No cuentan las partidas de bala ni las victorias por tiempo o abandono (salvo en Mata gigantes, que vale cualquier victoria sin bala).<ul style="margin:.5em 0 0;padding-left:1.1em">${ESTILOS.map(e=>`<li style="margin:.35em 0"><b>${e.ico} ${e.nom}</b> (${e.niv.map((x,j)=>NIVEL[j+1]+' '+x).join(' · ')} ${e.que}): ${e.desc}</li>`).join('')}</ul>`],
    ['Temporada','Los puntos de cada semana se suman en la clasificación de la temporada. La racha cuenta las semanas seguidas con puntos.'],
    ['Juego limpio','Si Lichess cierra una cuenta por juego sucio, desaparece del ranking. Las partidas casuales, de variantes y ultrabala no cuentan.']];
   $('#rules').innerHTML=R.map(([h,t])=>`<div class="card"><h3>${h}</h3><div>${t}</div></div>`).join('');
