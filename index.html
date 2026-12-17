@@ -148,7 +148,7 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 @media(max-width:860px){.hero .wrap,.split{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){nav.tabs{margin-left:0;width:100%}nav.tabs a{padding:8px 9px;font-size:14px}.podium{min-height:240px}.p1 .block{height:120px}.p2 .block{height:90px}.p3 .block{height:70px}.block{font-size:28px}.hide-s{display:none}td .pct .bar{display:none}.row2{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:9px 8px}}
 @media(prefers-reduced-motion:no-preference){.block{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}.p2 .block{animation-delay:.1s}.p3 .block{animation-delay:.2s}@keyframes rise{from{transform:scaleY(.2);transform-origin:bottom;opacity:.2}}}
-.qz{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:0 0 16px}
+.qz{scroll-margin-top:64px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:0 0 16px}
 .qz legend{float:left;width:100%;padding:0;margin-bottom:6px}.qz h3{clear:both;font-size:19px;font-weight:800;line-height:1.35}
 .qopts{display:grid;gap:8px;margin-top:14px}
 .qopts label{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:44px}
@@ -159,6 +159,13 @@ footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;text-align:ce
 .qz .qopts label.wrong{border-color:#e5484d;background:light-dark(#fde8e8,#3a1b1c)}
 .qexp{margin-top:14px;padding:14px;border-radius:12px;background:var(--soft);border-inline-start:4px solid var(--gold)}
 .qexp q{display:block;font-style:italic;margin-top:6px;color:var(--mute)}
+.qzfallos{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.qzfallos h3{font-size:18px;font-weight:800;margin:0 0 10px}
+.qzfallos ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.qzfallos li{border-inline-start:4px solid #e5484d;padding:6px 0 6px 12px}
+.qzfallos li a{font-weight:800;color:inherit}
+.qzfallos .tu{color:light-dark(#b42318,#ff8a8a)}.qzfallos .ok{color:light-dark(#1f7a44,#6fdc9a)}
+#qzForm.solo .qz.bien{display:none}
 .qzbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
 .qzbar .in{max-width:860px;margin:auto;display:flex;gap:14px;align-items:center;font-weight:800}
 .qztrack{flex:1;height:10px;background:var(--line);border-radius:9px;overflow:hidden}.qzfill{height:100%;width:0;background:var(--gold);transition:width .3s}
@@ -1080,6 +1087,15 @@ async function qzCargarYo(){
   catch(e){if(!tok())QZ.yoCargado='';else QZ.yoCargado=tok()}
   finally{QZ.cargando=false;renderQuiz()}
 }
+function qzFallosHtml(){
+  if(QZ.resp.filter(v=>v!=null).length<QZ_Q.length)return `<div class="qzfallos"><p class="small" style="margin:0">No tenemos guardadas tus respuestas en este dispositivo, así que solo podemos mostrarte la puntuación.</p></div>`;
+  const f=QZ_Q.map((x,i)=>i).filter(i=>QZ.resp[i]!==QZ_Q[i].c);
+  if(!f.length)return `<div class="qzfallos"><h3>¡Perfecto! No fallaste ninguna 🔥</h3></div>`;
+  const op=(x,j)=>j==null?'sin responder':`${QZ_L[j]}) ${esc(x.o[j])}`;
+  return `<div class="qzfallos"><h3>Fallaste ${f.length} ${f.length===1?'pregunta':'preguntas'}</h3><ol>${f.map(i=>{const x=QZ_Q[i];return `<li><a href="#qz${i}" onclick="event.preventDefault();QZ_ir(${i})">${i+1}. ${esc(x.q)}</a><div class="small tu">✗ Tu respuesta: ${op(x,QZ.resp[i])}</div><div class="small ok">✓ Correcta: ${op(x,x.c)}</div></li>`}).join('')}</ol><div class="ctrl" style="margin-top:14px"><button class="ghost" type="button" onclick="QZ_solo()">${QZ.solo?'Ver las 30 preguntas':'Ver solo las que fallé (con la explicación)'}</button></div></div>`;
+}
+function QZ_ir(i){const el=$('#qz'+i);if(el){el.hidden=false;el.scrollIntoView({behavior:'smooth',block:'start'})}}
+function QZ_solo(){QZ.solo=!QZ.solo;renderQuiz();if(QZ.solo){const i=QZ_Q.findIndex((x,k)=>QZ.resp[k]!==x.c);if(i>=0)QZ_ir(i)}}
 function qzNivel(ok){return QZ_NIV.find(n=>ok>=n[0])}
 function qzEstado(){
   const el=$('#qzEstado');if(!el)return;
@@ -1088,7 +1104,7 @@ function qzEstado(){
   const salir=tok()?` · <a href="#cuestionario" onclick="event.preventDefault();liSalir();QZ_reset()">salir</a>`:'';
   if(QZ.res){
     const r=QZ.res,niv=qzNivel(r.ok);
-    el.innerHTML=`<div class="acc win"><div class="ico" aria-hidden="true">🏅</div><div class="tx"><h3>${r.ok} / ${r.total||QZ_Q.length} · ${esc(niv[1])}</h3><div>${esc(niv[2])}</div><p class="small" style="margin:.6em 0 0"><b>+${r.pts} puntos</b> para ${esc(r.nick)} en el ranking de la semana ${esc(String(r.semana||'').replace(/^\d{4}-W/,''))}. Se suman en la próxima actualización (1:45 PM o 11:40 PM, hora de Chicago). Solo cuenta el primer intento.${salir}</p></div><button class="ghost" onclick="QZ_copiar()">Copiar mi resultado</button></div>`;
+    el.innerHTML=`<div class="acc win"><div class="ico" aria-hidden="true">🏅</div><div class="tx"><h3>${r.ok} / ${r.total||QZ_Q.length} · ${esc(niv[1])}</h3><div>${esc(niv[2])}</div><p class="small" style="margin:.6em 0 0"><b>+${r.pts} puntos</b> para ${esc(r.nick)} en el ranking de la semana ${esc(String(r.semana||'').replace(/^\d{4}-W/,''))}. Se suman en la próxima actualización (1:45 PM o 11:40 PM, hora de Chicago). Solo cuenta el primer intento.${salir}</p></div><button class="ghost" onclick="QZ_copiar()">Copiar mi resultado</button></div>${qzFallosHtml()}`;
     return;
   }
   if(QZ.err){el.innerHTML=`<div class="acc"><div class="ico" aria-hidden="true">⚠️</div><div class="tx"><h3>No se pudo corregir</h3><div>${esc(QZ.err)}</div></div></div>`;return}
@@ -1102,8 +1118,9 @@ function qzPintar(){
     f.addEventListener('change',e=>{const m=/^qz(\d+)$/.exec(e.target.name||'');if(!m||QZ.res)return;QZ.resp[+m[1]]=+e.target.value;qzGuardar();qzEstado()});
     QZ.pintado=true;
   }
+  f.classList.toggle('solo',!!(QZ.res&&QZ.solo));
   QZ_Q.forEach((x,i)=>{
-    const v=QZ.resp[i];f.querySelectorAll(`input[name=qz${i}]`).forEach(inp=>{inp.checked=+inp.value===v;inp.disabled=!!QZ.res});
+    const v=QZ.resp[i];$('#qz'+i).classList.toggle('bien',!!QZ.res&&v===x.c);f.querySelectorAll(`input[name=qz${i}]`).forEach(inp=>{inp.checked=+inp.value===v;inp.disabled=!!QZ.res});
     const e=$('#qze'+i);x.o.forEach((_,j)=>{const l=$(`#qzl${i}_${j}`);l.classList.remove('right','wrong');if(QZ.res){if(j===x.c)l.classList.add('right');else if(j===v)l.classList.add('wrong')}});
     if(QZ.res){e.hidden=false;e.innerHTML=`<div style="font-weight:800">${v===x.c?'✓ Correcto':`✗ La respuesta es la ${QZ_L[x.c]}`}</div><div>${esc(x.e)}</div><q>${esc(x.s)}</q>`}else{e.hidden=true;e.innerHTML=''}
   });
@@ -1124,10 +1141,10 @@ async function qzCorregir(){
   }catch(e){QZ.err=/no encontrado/i.test(e.message)?'El cuestionario todavía se está activando. Tus respuestas quedaron guardadas en este dispositivo: vuelve en un rato y pulsa Corregir.':/login/i.test(e.message)?'Tu sesión de Lichess caducó. Vuelve a entrar y pulsa Corregir.':e.message}
   finally{QZ.enviando=false;renderQuiz();$('#qzEstado').scrollIntoView({behavior:'smooth',block:'center'})}
 }
-function QZ_reset(){QZ.res=null;QZ.yoCargado='';QZ.err='';renderQuiz()}
+function QZ_reset(){QZ.res=null;QZ.solo=false;QZ.yoCargado='';QZ.err='';renderQuiz()}
 async function QZ_copiar(){if(!QZ.res)return;const t=`Cuestionario 2026 de Check!: ${QZ.res.ok}/${QZ.res.total||QZ_Q.length} — ${qzNivel(QZ.res.ok)[1]} ♟️ ${location.origin}/#cuestionario`;try{await navigator.clipboard.writeText(t);flash('Resultado copiado')}catch(_){flash(t)}}
 $('#qzCheck').onclick=qzCorregir;
-Object.assign(window,{QZ_reset,QZ_copiar,liLogin,liSalir});
+Object.assign(window,{QZ_reset,QZ_copiar,QZ_ir,QZ_solo,liLogin,liSalir});
 addEventListener('hashchange',route);
 fillCoachForms();syncForm(true);route();
 
