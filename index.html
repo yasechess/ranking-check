@@ -784,14 +784,14 @@ function renderMe(){
   const fs=todos(S.sem[NOW]);const f=fs.find(x=>isMe(x.nick));
   const {weeks,arr}=(()=>{const s=S.sel;S.sel=NOW;const t=temporada();S.sel=s;return t})();
   const t=arr.find(o=>isMe(o.nick));
-  if(!f&&!t&&(S.cfg.excluidos||[]).some(n=>String(n).toLowerCase()===S.yo.toLowerCase())){box.innerHTML=`<div id="meHoy"></div><div id="mePz"></div><div class="note"><b>${esc(S.yo)}</b> está fuera del ranking porque es cuenta de entrenador.</div>`;return}
-  if(!f&&!t){box.innerHTML=`<div id="meHoy"></div><div id="mePz"></div><div class="note" id="meEquipo">Buscando a <b>${esc(S.yo)}</b> en el equipo de Check! en Lichess…</div>`;comprobarEquipo(S.yo);return}
+  if(!f&&!t&&(S.cfg.excluidos||[]).some(n=>String(n).toLowerCase()===S.yo.toLowerCase())){box.innerHTML=`<div id="meHoy"></div><div id="mePz"></div><div id="meCm"></div><div class="note"><b>${esc(S.yo)}</b> está fuera del ranking porque es cuenta de entrenador.</div>`;return}
+  if(!f&&!t){box.innerHTML=`<div id="meHoy"></div><div id="mePz"></div><div id="meCm"></div><div class="note" id="meEquipo">Buscando a <b>${esc(S.yo)}</b> en el equipo de Check! en Lichess…</div>`;comprobarEquipo(S.yo);return}
   if(f&&f.estado!=='ok'){box.innerHTML=`<div class="note warn">No encontramos la cuenta ${esc(f.nick)} en Lichess. Revisa que el nick esté bien escrito.</div>`;return}
   const rs=retosSemana(NOW),last=weeks.slice(-10),mx=Math.max(1,...last.map(w=>t?.hist[w]||0));
   const top=f?(elite(f)?`<div class="note" style="margin-bottom:16px;border-color:var(--gold)"><b>¡Reto semanal completado!</b> Estás en la lista de la clase Elite de este domingo.</div>`:`<div class="note" style="margin-bottom:16px">Llevas el <b>${esc(f.cumplimiento||0)}%</b> del reto semanal. ${retoTexto()} Complétalo antes del sábado por la noche para entrar en la clase Elite del domingo.</div>`):'';
   const nueva=f&&f.faltan?`<div class="note warn" style="margin-bottom:16px">Tu cuenta tiene menos de ${P().minPartidas} partidas de blitz y rápidas: te faltan ${esc(f.faltan)}. ¡Juega más para que tus partidas empiecen a sumar puntos!</div>`:'';
   const inv=noAlumno(S.yo)?`<div class="note" style="margin-bottom:16px;border-color:var(--gold)"><b>Estás compitiendo como invitado.</b> Tus puntos cuentan en el ranking abierto, pero la clase Elite del domingo y los premios del mes son solo para alumnos de Check! Academy. <a href="${SKOOL}" target="_blank" rel="noopener" style="font-weight:800">Únete a Check! y opta a los premios</a></div>`:'';
-  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div><div id="mePz"></div>${inv}${noAlumno(S.yo)?'':top}${f?`<div style="margin:-4px 0 16px"><button class="gold" onclick="abrirTarjeta('${esc(f.nick)}')">📸 Compartir mi semana</button></div>`:''}${nueva}<div class="grid">
+  box.innerHTML=`${nombre(S.yo)?`<h3 style="margin-bottom:12px">${esc(nombre(S.yo))}</h3>`:''}<div id="meHoy"></div><div id="mePz"></div><div id="meCm"></div>${inv}${noAlumno(S.yo)?'':top}${f?`<div style="margin:-4px 0 16px"><button class="gold" onclick="abrirTarjeta('${esc(f.nick)}')">📸 Compartir mi semana</button></div>`:''}${nueva}<div class="grid">
    <div class="card"><span class="tag">Esta semana</span><div class="big">${f?fmt(f.pts):0} pts</div><div>${f&&!f.cero?`Puesto <b>${f.pos}</b> de ${fs.filter(x=>x.estado==='ok').length}`:'Todavía sin puntos esta semana'}</div></div>
    ${(()=>{const mm=rankMes(mesActual()).arr.find(o=>isMe(o.nick)),fm=faltaMes();return `<div class="card" style="border-color:var(--gold)"><span class="tag">🎁 Mes de ${esc(mesNom(mesActual()))}</span><div class="big">${mm?fmt(mm.pts):0} pts</div><div>${mm&&mm.pts>0?`Puesto <b>${mm.pos}</b>${mm.pos<=3?' · ¡en zona de premio!':''}`:'Aún sin puntos este mes'} · quedan ${fm.d} día${fm.d===1?'':'s'}</div><div class="small mute">${t?`Temporada: ${fmt(t.pts)} pts, puesto ${t.pos} · racha ${t.racha} sem.`:''}</div></div>`})()}
    <div class="card"><span class="tag">De dónde salen tus puntos esta semana</span>${f?[['Retos extra',(f.ptsRetos||0)+(f.ptsBonus||0)+(f.ptsQuiz||0)],['Puzzles',(f.ptsPuzzles||0)+(f.ptsAcierto||0)+(f.ptsRapidos||0)],['Partidas',f.ptsPartidas],['Torneos',(f.ptsTorneos||0)+(f.ptsLichess||0)],['Rating',f.ptsRating||0]].map(([l,v])=>`<div class="pct"><span style="width:5.5em">${l}</span><div class="bar"><i style="width:${f.pts?Math.round(100*v/f.pts):0}%"></i></div><b class="num" style="width:3em">${fmt(v)}</b></div>`).join(''):'<span class="mute">–</span>'}</div>
@@ -959,8 +959,8 @@ function pintarAcceso(){
     el.innerHTML=caja('win','🛠️','Panel del entrenador · link de la clase Elite',`${act}<br><span class="small mute">Lo ven solo los ${r.ganadores.length} ganadores de la semana ${wkNum(r.semana)} (${esc(r.ganadores.join(', ')||'ninguno todavía')}). El lunes deja de mostrarse solo.</span>
       <form onsubmit="guardarLink(event)" class="ctrl" style="margin-top:12px"><input id="eLink" type="url" required placeholder="Pega aquí el link de Zoom / Meet / Skool" value="${esc(r.link||'')}" aria-label="Link de la clase Elite"><button class="gold" type="submit">Publicar link</button>${r.link?'<button type="button" class="ghost" onclick="borrarLink()">Borrar</button>':''}</form>
       <form onsubmit="event.preventDefault();const n=$('#eAdd').value.trim();if(n){eliteManual(n);$('#eAdd').value=''}" class="ctrl" style="margin-top:12px"><input id="eAdd" placeholder="Nick de Lichess para agregar a la Clase Elite" aria-label="Agregar alumno a la Clase Elite"><button class="gold" type="submit">Agregar a la Clase Elite</button></form>
-      <p class="small mute">Agregados a mano esta semana: ${MAN.lista.length?MAN.lista.map(esc).join(', '):'ninguno'}. También puedes usar el botón «+ Elite» junto a cada nick en el ranking.</p>${avisosHTML()}${mensajesHTML()}`);
-    cargarAvisos();return}
+      <p class="small mute">Agregados a mano esta semana: ${MAN.lista.length?MAN.lista.map(esc).join(', '):'ninguno'}. También puedes usar el botón «+ Elite» junto a cada nick en el ranking.</p>${avisosHTML()}<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3>🧠 Suscritos a ChessMind</h3>${cmListaHTML()}</div>${mensajesHTML()}`);
+    cargarAvisos();if(!CM.lista&&!CM.listaErr&&!CM.cargandoLista)setTimeout(cargarCmLista,0);return}
   if(r.gano&&r.link){el.innerHTML=caja('win','🏆','¡Completaste el reto! Esta es tu clase Elite',`Clase con Yuri González este domingo. El link es solo para ti: no lo compartas.`,`<a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">Entrar a la clase</a>`);return}
   if(r.gano){el.innerHTML=caja('win','🏆','¡Completaste el reto!','Tienes tu lugar en la clase Elite. El link aparecerá aquí el domingo por la mañana: vuelve a entrar a esta página.',`<button class="ghost" onclick="cargarElite(true)">Actualizar</button>`);return}
   el.innerHTML=caja('','🔒','Todavía no tienes acceso',`Llevas el <b>${esc(r.cumplimiento||0)}%</b> del reto semanal. Complétalo al 100% antes del sábado por la noche para desbloquear el link de la clase Elite. La lista se actualiza cada noche.`,`<a class="btn" href="#retos">Ver el reto</a>`);
@@ -989,6 +989,39 @@ function pintarPz(){
    <p class="small mute" style="margin:0">La dificultad se calcula con el rating de cada puzzle frente a tu rating de puzzles. Solo suman los puzzles bien resueltos. Tus puntos del ranking se actualizan cada noche.</p>`);
 }
 
+// ---- ChessMind: el alumno marca si está suscrito; el entrenador ve cuántos (Worker /chessmind)
+const CM_LINK='https://chessmind.ai/go/check';
+const CM={res:null,cargando:false,err:'',lista:null,listaErr:''};
+async function cargarCm(force){
+  if(!ELITE_API||!tok()||CM.cargando)return;if(!force&&CM.res&&CM.res.tok===tok())return;
+  CM.cargando=true;CM.err='';
+  try{CM.res=Object.assign(await eliteApi('GET','/chessmind/yo'),{tok:tok()})}catch(e){CM.err=e.message}
+  CM.cargando=false;pintarCm();
+}
+async function cargarCmLista(){CM.cargandoLista=true;try{CM.lista=await eliteApi('GET','/chessmind/lista');CM.listaErr=''}catch(e){CM.listaErr=e.message}CM.cargandoLista=false;pintarCm();pintarAcceso()}
+async function marcarCm(v){
+  const c=$('#cmChk');if(c)c.disabled=true;
+  try{CM.res=Object.assign(await eliteApi('POST','/chessmind',{suscrito:!!v}),{tok:tok()});flash(v?'¡Gracias! Marcado como suscrito a ChessMind':'Desmarcado');if(EL.res&&EL.res.admin)cargarCmLista()}
+  catch(e){flash('No se pudo guardar ahora mismo. Inténtalo otra vez.')}
+  pintarCm();
+}
+function cmListaHTML(){
+  if(CM.listaErr)return `<p class="small mute">${/no encontrado/i.test(CM.listaErr)?'Para ver la lista falta pegar el worker.js nuevo en Cloudflare.':esc(CM.listaErr)}</p>`;
+  const l=CM.lista;if(!l)return '<p class="small mute">Cargando suscritos a ChessMind…</p>';
+  return `<div style="margin-top:10px"><b>${l.total}</b> alumno${l.total===1?'':'s'} marcaron que están suscritos a ChessMind.${l.total?`<details style="margin-top:6px"><summary class="small" style="cursor:pointer;font-weight:800">Ver quiénes</summary><div style="margin-top:6px">${l.lista.map(x=>`<span class="chip" title="${x.t?new Date(x.t).toLocaleDateString('es'):''}">${esc(x.nick)}</span>`).join('')}</div><button class="ghost small" style="margin-top:8px" onclick="navigator.clipboard.writeText(CM.lista.lista.map(x=>x.nick).join('\\n')).then(()=>flash('Nicks copiados'))">Copiar nicks</button></details>`:''}</div>`;
+}
+function pintarCm(){
+  const el=$('#meCm');if(!el||!ELITE_API)return;
+  const link=`<a href="${CM_LINK}" target="_blank" rel="noopener" style="font-weight:800">chessmind.ai/go/check</a>`;
+  const caja=b=>`<div class="card" style="margin-bottom:18px"><h3>🧠 ChessMind</h3><p style="margin:0 0 10px">Entrena con ChessMind desde nuestro enlace: ${link}</p>${b}</div>`;
+  if(!tok()){el.innerHTML=caja('<p class="small mute" style="margin:0 0 10px">¿Ya estás suscrito? Entra con tu cuenta de Lichess para marcarlo.</p><div><button class="gold" onclick="liLogin()">Entrar con Lichess</button></div>');return}
+  const r=CM.res;
+  if(!r){el.innerHTML=caja(`<p class="small mute" style="margin:0">${CM.err?(/no encontrado/i.test(CM.err)?'Muy pronto podrás marcar aquí si estás suscrito.':'No pudimos leer tu estado ahora mismo.'):'Cargando…'}</p>`);return}
+  const admin=EL.res&&EL.res.admin;if(admin&&!CM.lista&&!CM.listaErr&&!CM.cargandoLista)setTimeout(cargarCmLista,0);
+  el.innerHTML=caja(`<label style="display:flex;gap:10px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="cmChk" style="width:22px;height:22px;accent-color:var(--gold)" ${r.suscrito?'checked':''} onchange="marcarCm(this.checked)"> Estoy suscrito a ChessMind</label>${r.suscrito&&r.t?`<div class="small mute" style="margin-top:6px">Marcado el ${new Date(r.t).toLocaleDateString('es',{day:'numeric',month:'long'})} como ${esc(r.nick)}.</div>`:''}${admin?`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:4px"><span class="tag">Solo tú lo ves</span>${cmListaHTML()}</div>`:''}`);
+}
+Object.assign(window,{marcarCm,cargarCm,CM});
+
 Object.assign(window,{enviarAvisosYa,cargarPz,liLogin,liSalir,cargarElite,guardarLink,borrarLink,cargarHoy});
 
 function renderElite(){
@@ -1012,6 +1045,7 @@ function render(){
   $('#ft').textContent=S.cfg.temporadaNombre||'';
   try{pintarHoy();if(S.yo&&(S.view==='ranking'||S.view==='progreso'))cargarHoy()}catch(e){console.error(e)}
   try{if(S.view==='progreso'){pintarPz();cargarPz()}}catch(e){console.error(e)}
+  try{if(S.view==='progreso'){pintarCm();cargarCm();if(!EL.res&&tok())cargarElite()}}catch(e){console.error(e)}
   try{if(S.view==='ranking')pintarMes()}catch(e){console.error(e)}
 }
 
