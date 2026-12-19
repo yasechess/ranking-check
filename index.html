@@ -999,16 +999,17 @@ async function cargarCm(force){
   CM.cargando=false;pintarCm();
 }
 async function cargarCmLista(){CM.cargandoLista=true;try{CM.lista=await eliteApi('GET','/chessmind/lista');CM.listaErr=''}catch(e){CM.listaErr=e.message}CM.cargandoLista=false;pintarCm();pintarAcceso()}
-async function marcarCm(v){
+async function marcarCm(v,plan){
   const c=$('#cmChk');if(c)c.disabled=true;
-  try{CM.res=Object.assign(await eliteApi('POST','/chessmind',{suscrito:!!v}),{tok:tok()});flash(v?'¡Gracias! Marcado como suscrito a ChessMind':'Desmarcado');if(EL.res&&EL.res.admin)cargarCmLista()}
+  try{CM.res=Object.assign(await eliteApi('POST','/chessmind',plan?{suscrito:true,plan}:{suscrito:!!v}),{tok:tok()});flash(plan?`Guardado: plan ${plan}`:v?'¡Gracias! Ahora dinos qué plan pagas':'Desmarcado');if(EL.res&&EL.res.admin)cargarCmLista()}
   catch(e){flash('No se pudo guardar ahora mismo. Inténtalo otra vez.')}
   pintarCm();
 }
 function cmListaHTML(){
   if(CM.listaErr)return `<p class="small mute">${/no encontrado/i.test(CM.listaErr)?'Para ver la lista falta pegar el worker.js nuevo en Cloudflare.':esc(CM.listaErr)}</p>`;
   const l=CM.lista;if(!l)return '<p class="small mute">Cargando suscritos a ChessMind…</p>';
-  return `<div style="margin-top:10px"><b>${l.total}</b> alumno${l.total===1?'':'s'} marcaron que están suscritos a ChessMind.${l.total?`<details style="margin-top:6px"><summary class="small" style="cursor:pointer;font-weight:800">Ver quiénes</summary><div style="margin-top:6px">${l.lista.map(x=>`<span class="chip" title="${x.t?new Date(x.t).toLocaleDateString('es'):''}">${esc(x.nick)}</span>`).join('')}</div><button class="ghost small" style="margin-top:8px" onclick="navigator.clipboard.writeText(CM.lista.lista.map(x=>x.nick).join('\\n')).then(()=>flash('Nicks copiados'))">Copiar nicks</button></details>`:''}</div>`;
+  const pl=l.planes||{},etq=x=>x.plan==='anual'?' · anual':x.plan==='mensual'?' · mensual':'';
+  return `<div style="margin-top:10px"><b>${l.total}</b> alumno${l.total===1?'':'s'} marcaron que están suscritos a ChessMind.${l.total?`<div style="margin-top:4px">📅 Mensual: <b>${pl.mensual||0}</b> · 🗓️ Anual: <b>${pl.anual||0}</b>${pl.sinDecir?` · sin decir: ${pl.sinDecir}`:''}</div>`:''}${l.total?`<details style="margin-top:6px"><summary class="small" style="cursor:pointer;font-weight:800">Ver quiénes</summary><div style="margin-top:6px">${l.lista.map(x=>`<span class="chip" title="${x.t?new Date(x.t).toLocaleDateString('es'):''}">${esc(x.nick)}${etq(x)}</span>`).join('')}</div><button class="ghost small" style="margin-top:8px" onclick="navigator.clipboard.writeText(CM.lista.lista.map(x=>x.nick+(x.plan?' ('+x.plan+')':'')).join('\\n')).then(()=>flash('Nicks copiados'))">Copiar nicks</button></details>`:''}</div>`;
 }
 function pintarCm(){
   const el=$('#meCm');if(!el||!ELITE_API)return;
@@ -1018,7 +1019,7 @@ function pintarCm(){
   const r=CM.res;
   if(!r){el.innerHTML=caja(`<p class="small mute" style="margin:0">${CM.err?(/no encontrado/i.test(CM.err)?'Muy pronto podrás marcar aquí si estás suscrito.':'No pudimos leer tu estado ahora mismo.'):'Cargando…'}</p>`);return}
   const admin=EL.res&&EL.res.admin;if(admin&&!CM.lista&&!CM.listaErr&&!CM.cargandoLista)setTimeout(cargarCmLista,0);
-  el.innerHTML=caja(`<label style="display:flex;gap:10px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="cmChk" style="width:22px;height:22px;accent-color:var(--gold)" ${r.suscrito?'checked':''} onchange="marcarCm(this.checked)"> Estoy suscrito a ChessMind</label>${r.suscrito&&r.t?`<div class="small mute" style="margin-top:6px">Marcado el ${new Date(r.t).toLocaleDateString('es',{day:'numeric',month:'long'})} como ${esc(r.nick)}.</div>`:''}${admin?`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:4px"><span class="tag">Solo tú lo ves</span>${cmListaHTML()}</div>`:''}`);
+  el.innerHTML=caja(`<label style="display:flex;gap:10px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="cmChk" style="width:22px;height:22px;accent-color:var(--gold)" ${r.suscrito?'checked':''} onchange="marcarCm(this.checked)"> Estoy suscrito a ChessMind</label>${r.suscrito?`<div style="margin:10px 0 0 32px"><div class="small" style="font-weight:700;margin-bottom:6px">¿Qué plan pagas?</div><div class="ctrl" style="gap:8px">${[['mensual','📅 Mensual'],['anual','🗓️ Anual']].map(([k,l])=>`<button type="button" class="${r.plan===k?'gold':'ghost'}" aria-pressed="${r.plan===k}" onclick="marcarCm(true,'${k}')">${r.plan===k?'✓ ':''}${l}</button>`).join('')}</div></div>`:''}${r.suscrito&&r.t?`<div class="small mute" style="margin-top:6px">Marcado el ${new Date(r.t).toLocaleDateString('es',{day:'numeric',month:'long'})} como ${esc(r.nick)}${r.plan?` · plan ${r.plan}`:''}.</div>`:''}${admin?`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:4px"><span class="tag">Solo tú lo ves</span>${cmListaHTML()}</div>`:''}`);
 }
 Object.assign(window,{marcarCm,cargarCm,CM});
 
