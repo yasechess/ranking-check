@@ -508,7 +508,7 @@ function detalle(f,rs,corto){
   const trn=`<div><h4>Torneos del equipo</h4><ul>${tor}</ul><h4 style="margin-top:10px">Otros torneos de Lichess</h4><ul>${tl}</ul></div>`;
   if(corto)return `<div class="detg">${pj}${trn}</div>`;
   return `<div class="detg">
-   <div><h4>Puntos</h4><ul>${f.ptsRetos?`<li>Retos extra: <b>${fmt(f.ptsRetos)}</b></li>`:''}${f.ptsBonus?`<li>Bonus del maestro: <b>${fmt(f.ptsBonus)}</b></li>`:''}${f.ptsQuiz?`<li>Cuestionario 2026: <b>${fmt(f.ptsQuiz)}</b></li>`:''}<li>Puzzles: <b>${fmt(f.ptsPuzzles)}</b></li>${f.ptsAcierto?`<li>Bono de acierto: <b>${fmt(f.ptsAcierto)}</b></li>`:''}${f.ptsRapidos?`<li>Puzzle Racer / Storm / Streak: <b>${fmt(f.ptsRapidos)}</b>${f.rapidos?.racer?` (${f.rapidos.racer} carrera${f.rapidos.racer>1?'s':''}, mejor ${f.rapidos.racerMejor||0})`:''}</li>`:''}<li>Partidas: <b>${fmt(f.ptsPartidas)}</b></li><li>Torneos del equipo: <b>${fmt(f.ptsTorneos)}</b></li><li>Torneos de Lichess: <b>${fmt(f.ptsLichess)}</b></li><li>Subir rating: <b>${fmt(f.ptsRating)}</b></li></ul></div>
+   <div><h4>Puntos</h4><ul>${f.ptsRetos?`<li>Retos extra: <b>${fmt(f.ptsRetos)}</b></li>`:''}${f.ptsBonus?`<li>Bonus ChessMind / del maestro: <b>${fmt(f.ptsBonus)}</b></li>`:''}${f.ptsQuiz?`<li>Cuestionario 2026: <b>${fmt(f.ptsQuiz)}</b></li>`:''}<li>Puzzles: <b>${fmt(f.ptsPuzzles)}</b></li>${f.ptsAcierto?`<li>Bono de acierto: <b>${fmt(f.ptsAcierto)}</b></li>`:''}${f.ptsRapidos?`<li>Puzzle Racer / Storm / Streak: <b>${fmt(f.ptsRapidos)}</b>${f.rapidos?.racer?` (${f.rapidos.racer} carrera${f.rapidos.racer>1?'s':''}, mejor ${f.rapidos.racerMejor||0})`:''}</li>`:''}<li>Partidas: <b>${fmt(f.ptsPartidas)}</b></li><li>Torneos del equipo: <b>${fmt(f.ptsTorneos)}</b></li><li>Torneos de Lichess: <b>${fmt(f.ptsLichess)}</b></li><li>Subir rating: <b>${fmt(f.ptsRating)}</b></li></ul></div>
    <div><h4>Reto semanal${elite(f)?' <span class="elite">Elite</span>':''}</h4>${retoBars(f)}${rs.length?`<h4 style="margin-top:10px">Retos extra</h4><ul>${retos}</ul>`:''}</div>
    ${pj}${trn}
    <div><a href="https://lichess.org/@/${encodeURIComponent(f.nick)}" target="_blank" rel="noopener">Ver perfil en Lichess</a></div></div>`;
@@ -1014,7 +1014,7 @@ function cmListaHTML(){
 function pintarCm(){
   const el=$('#meCm');if(!el||!ELITE_API)return;
   const link=`<a href="${CM_LINK}" target="_blank" rel="noopener" style="font-weight:800">chessmind.ai/go/check</a>`;
-  const caja=b=>`<div class="card" style="margin-bottom:18px"><h3>🧠 ChessMind</h3><p style="margin:0 0 10px">Entrena con ChessMind desde nuestro enlace: ${link}</p>${b}</div>`;
+  const caja=b=>`<div class="card" style="margin-bottom:18px"><h3>🧠 ChessMind</h3><p style="margin:0 0 10px">Entrena con ChessMind desde nuestro enlace: ${link}</p><p class="small" style="margin:0 0 10px">⭐ Si estás suscrito y lo marcas aquí, sumas <b>+100 puntos cada semana</b> a la tabla (se aplican en la siguiente actualización). Marcarlo sin estar suscrito es juego sucio y el maestro puede descalificarte.</p>${b}</div>`;
   if(!tok()){el.innerHTML=caja('<p class="small mute" style="margin:0 0 10px">¿Ya estás suscrito? Entra con tu cuenta de Lichess para marcarlo.</p><div><button class="gold" onclick="liLogin()">Entrar con Lichess</button></div>');return}
   const r=CM.res;
   if(!r){el.innerHTML=caja(`<p class="small mute" style="margin:0">${CM.err?(/no encontrado/i.test(CM.err)?'Muy pronto podrás marcar aquí si estás suscrito.':'No pudimos leer tu estado ahora mismo.'):'Cargando…'}</p>`);return}
