@@ -1014,7 +1014,7 @@ function cmListaHTML(){
 function pintarCm(){
   const el=$('#meCm');if(!el||!ELITE_API)return;
   const link=`<a href="${CM_LINK}" target="_blank" rel="noopener" style="font-weight:800">chessmind.ai/go/check</a>`;
-  const caja=b=>`<div class="card" style="margin-bottom:18px"><h3>🧠 ChessMind</h3><p style="margin:0 0 10px">Entrena con ChessMind desde nuestro enlace: ${link}</p><p class="small" style="margin:0 0 10px">⭐ Si estás suscrito y lo marcas aquí, sumas <b>+100 puntos cada semana</b> a la tabla (se aplican en la siguiente actualización). Marcarlo sin estar suscrito es juego sucio y el maestro puede descalificarte.</p>${b}</div>`;
+  const caja=b=>`<div class="card" style="margin-bottom:18px"><h3>🧠 ChessMind</h3><p style="margin:0 0 10px">Entrena con ChessMind desde nuestro enlace: ${link}</p><p class="small" style="margin:0 0 10px">⭐ Si estás suscrito y lo marcas aquí, sumas <b>+50 puntos cada semana</b> a la tabla (se aplican en la siguiente actualización). Marcarlo sin estar suscrito es juego sucio y el maestro puede descalificarte.</p>${b}</div>`;
   if(!tok()){el.innerHTML=caja('<p class="small mute" style="margin:0 0 10px">¿Ya estás suscrito? Entra con tu cuenta de Lichess para marcarlo.</p><div><button class="gold" onclick="liLogin()">Entrar con Lichess</button></div>');return}
   const r=CM.res;
   if(!r){el.innerHTML=caja(`<p class="small mute" style="margin:0">${CM.err?(/no encontrado/i.test(CM.err)?'Muy pronto podrás marcar aquí si estás suscrito.':'No pudimos leer tu estado ahora mismo.'):'Cargando…'}</p>`);return}
