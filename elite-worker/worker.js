@@ -224,7 +224,7 @@ const tokenAvisos = env => env.LICHESS_TOKEN || Object.entries(env).find(([k, v]
 
 
 // ================== ANÁLISIS DE MI JUEGO (de pago) ==================
-// Un pago ($4.99 con Stripe) = 1 análisis inicial + 3 de seguimiento, válidos 6 meses desde el pago.
+// Un pago ($4.99 con Stripe) = 3 informes, uno cada 3 meses (el 1º con video del GM), válidos 9 meses desde el pago.
 // Secretos/variables en Cloudflare: STRIPE_WEBHOOK_SECRET (whsec_...), COLA_KEY (clave del proceso que hace los informes).
 // KV: an:<id> = plan del alumno · cola:<pedido>:<id>:<n> = pedidos pendientes · inf:<k> = HTML del informe
 //     stripe:<sesion> = pago ya procesado · huerfano:<sesion> = pago sin nick de Lichess
@@ -236,10 +236,10 @@ const tokenAvisos = env => env.LICHESS_TOKEN || Object.entries(env).find(([k, v]
 // POST /analisis/activar {nick}   (entrenador o COLA_KEY) regala/activa un plan a mano
 // GET  /analisis/cola             (COLA_KEY) pedidos pendientes para el proceso
 // POST /analisis/entregar         (COLA_KEY) {id,n,html,resumen} guarda el informe y avisa al alumno por Lichess
-const AN_DIAS = 183;            // 6 meses
-const AN_TOTAL = 4;             // 1 inicial + 3 seguimientos
-const AN_MIN_DIAS = 14;         // mínimo entre análisis (para que haya partidas que comparar)
-const AN_RECO_DIAS = 60;        // recomendado: cada 2 meses
+const AN_DIAS = 270;            // 9 meses (3 informes cada 3 meses, con margen)
+const AN_TOTAL = 3;             // 3 informes (1º con video del GM)
+const AN_MIN_DIAS = 45;         // mínimo entre análisis (para que haya partidas que comparar)
+const AN_RECO_DIAS = 90;        // recomendado: cada 3 meses
 const DIA = 864e5;
 
 const nickOk = s => /^[A-Za-z0-9_-]{2,30}$/.test(String(s || ''));
@@ -375,7 +375,7 @@ async function avisarInforme(env, nick, n, k) {
   const url = `${SITE}#analisis`;
   const texto = n === 1
     ? `¡Hola ${nick}! Tu análisis de juego de Check! ya está listo, con tu plan de entrenamiento de 1 mes. Lo tienes aquí: ${url} (entra con tu cuenta de Lichess). ¡A entrenar! ♟️ GM Yasser Quesada`
-    : `¡Hola ${nick}! Tu análisis de seguimiento n.º ${n - 1} ya está listo: mira cuánto ha cambiado tu juego. Lo tienes aquí: ${url} (entra con tu cuenta de Lichess). ♟️ GM Yasser Quesada`;
+    : `¡Hola ${nick}! Tu informe de progreso n.º ${n - 1} ya está listo: mira cuánto ha cambiado tu juego. Lo tienes aquí: ${url} (entra con tu cuenta de Lichess). ♟️ GM Yasser Quesada`;
   const r = await fetch(`https://lichess.org/inbox/${encodeURIComponent(nick)}`, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + TOK, 'Content-Type': 'application/x-www-form-urlencoded', ...UA },
@@ -471,7 +471,7 @@ async function rutasAnalisis(req, env, path, yo, admin) {
     if (!p) return json(req, { error: 'Todavía no tienes un análisis comprado.' }, 403);
     const e = anEstado(p);
     if (!e.puedePedir) {
-      const msg = { vencido: 'Tu plan de 6 meses ya terminó.', completo: 'Ya usaste tus 4 análisis.', en_proceso: 'Ya tienes un análisis en preparación.', muy_pronto: `Espera al menos ${AN_MIN_DIAS} días desde tu último análisis.` }[e.motivo];
+      const msg = { vencido: 'Tu plan ya venció.', completo: 'Ya recibiste tus 3 informes.', en_proceso: 'Ya tienes un análisis en preparación.', muy_pronto: `Espera al menos ${AN_MIN_DIAS} días desde tu último análisis.` }[e.motivo];
       return json(req, { error: msg || 'No disponible' }, 400);
     }
     await anEncolar(env, yo.id, p.nick, cicloActual(p), 'seguimiento');
